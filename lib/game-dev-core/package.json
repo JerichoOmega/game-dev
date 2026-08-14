@@ -1,0 +1,31 @@
+{
+  "name": "@workspace/game-dev-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core/project": "./src/core/project/index.ts",
+    "./core/intelligence": "./src/core/intelligence/index.ts",
+    "./core/requirements": "./src/core/requirements/index.ts",
+    "./core/decisions": "./src/core/decisions/index.ts",
+    "./core/graph": "./src/core/graph/index.ts",
+    "./core/tasks": "./src/core/tasks/index.ts",
+    "./core/agents": "./src/core/agents/index.ts",
+    "./core/approvals": "./src/core/approvals/index.ts",
+    "./core/evidence": "./src/core/evidence/index.ts",
+    "./core/history": "./src/core/history/index.ts",
+    "./agents": "./src/agents/index.ts",
+    "./engines/godot": "./src/engines/godot/index.ts",
+    "./infrastructure/persistence": "./src/infrastructure/persistence/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "^3.2.4"
+  }
+}

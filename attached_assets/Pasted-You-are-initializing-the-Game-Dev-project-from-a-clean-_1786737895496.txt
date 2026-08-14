@@ -1,0 +1,508 @@
+You are initializing the Game Dev project from a clean repository.
+
+IMPORTANT:
+Do not start building the full application yet.
+Do not create placeholder UI just to make the project look complete.
+Do not invent features that are not defined below.
+This phase is architecture and foundation only.
+
+PROJECT:
+Game Dev — an AI-native game development studio.
+
+CORE PRODUCT THESIS:
+Game Dev is not primarily an AI game generator, AI coding assistant, or game engine.
+
+Game Dev is an AI-native game development studio where the human remains the Creative Director and AI operates as a coordinated development team.
+
+The central differentiator is PROJECT INTELLIGENCE:
+
+Game Dev must understand what a game is, why it works the way it does, what has changed, what depends on what, what requirements and decisions exist, and what needs to happen next.
+
+The long-term goal is to help developers finish and ship complete games, not merely generate prototypes.
+
+==================================================
+NEW PRODUCT DIRECTION
+==================================================
+
+The product is organized around these foundational pillars:
+
+1. PROJECT INTELLIGENCE
+2. GAME BIBLE
+3. REQUIREMENTS & DECISIONS
+4. PROJECT GRAPH
+5. GOVERNED AI AGENTS
+6. CHANGE IMPACT ANALYSIS
+7. QA / EVIDENCE
+8. HUMAN APPROVAL
+9. ENGINE ADAPTERS
+10. EVENTUAL AUTONOMOUS DEVELOPMENT
+
+Do NOT treat multi-agent coding, asset generation, or prompt-to-game generation as the primary moat.
+
+AI models, coding agents, asset generators, and game engines should ultimately be replaceable/integratable components.
+
+==================================================
+ARCHITECTURAL PRINCIPLE
+==================================================
+
+The structured Project Intelligence model is the underlying source of truth.
+
+The Game Bible is a human-readable projection of that state.
+
+Do NOT make the Game Bible simply a collection of Markdown files that agents are expected to remember to update manually.
+
+The architecture must eventually support:
+
+Project Intelligence
+    ↓
+Game Bible
+    ↓
+Requirements
+    ↓
+Decisions
+    ↓
+Systems
+    ↓
+Features
+    ↓
+Code
+    ↓
+Assets
+    ↓
+Tests
+    ↓
+Evidence
+    ↓
+History
+
+These entities must eventually be traceable to one another.
+
+==================================================
+INITIAL PROJECT STRUCTURE
+==================================================
+
+Create a clean, scalable application architecture.
+
+Use a structure similar to:
+
+/
+├── README.md
+├── docs/
+│   ├── PRODUCT_VISION.md
+│   ├── ROADMAP.md
+│   ├── ARCHITECTURE.md
+│   ├── PROJECT_INTELLIGENCE.md
+│   ├── GAME_BIBLE.md
+│   ├── AGENT_SYSTEM.md
+│   ├── DEVELOPMENT_GOVERNANCE.md
+│   ├── CHANGE_IMPACT.md
+│   └── ENGINE_ADAPTERS.md
+│
+├── src/
+│   ├── core/
+│   │   ├── project/
+│   │   ├── intelligence/
+│   │   ├── requirements/
+│   │   ├── decisions/
+│   │   ├── graph/
+│   │   ├── tasks/
+│   │   ├── agents/
+│   │   ├── approvals/
+│   │   ├── evidence/
+│   │   └── history/
+│   │
+│   ├── agents/
+│   │   ├── director/
+│   │   ├── architect/
+│   │   ├── developer/
+│   │   ├── qa/
+│   │   └── documentation/
+│   │
+│   ├── engines/
+│   │   └── godot/
+│   │
+│   └── infrastructure/
+│       ├── persistence/
+│       ├── git/
+│       ├── models/
+│       └── logging/
+│
+└── tests/
+    ├── core/
+    ├── agents/
+    └── intelligence/
+
+You may adjust the exact implementation structure if a better architecture is justified, but preserve these conceptual boundaries.
+
+==================================================
+PROJECT INTELLIGENCE
+==================================================
+
+Define the foundational domain models/interfaces for:
+
+Project
+Requirement
+Decision
+System
+Feature
+Task
+WorkOrder
+Agent
+Asset
+Scene
+Test
+Evidence
+Change
+Commit
+Document
+
+Define relationships such as:
+
+implements
+depends_on
+affects
+contradicts
+references
+tested_by
+documented_by
+generated_by
+approved_by
+changed_by
+
+The implementation should make these relationships explicit rather than relying entirely on free-form text.
+
+==================================================
+REQUIREMENTS
+==================================================
+
+Requirements need stable identifiers.
+
+Example:
+
+REQ-COMB-017
+
+Requirements should eventually contain:
+
+- id
+- title
+- description
+- status
+- priority
+- source
+- affected systems
+- related decisions
+- implementation references
+- tests
+- evidence
+
+Do not over-engineer the database yet.
+
+Create clean domain interfaces/types and an architecture that can evolve.
+
+==================================================
+DECISIONS
+==================================================
+
+Important design and architecture decisions need stable identifiers.
+
+Example:
+
+DEC-0042
+
+A decision should eventually track:
+
+- id
+- title
+- rationale
+- status
+- approval
+- affected systems
+- supersedes/superseded-by relationships
+- related requirements
+
+The purpose is to prevent AI from repeatedly forgetting why something was designed a certain way.
+
+==================================================
+PROJECT GRAPH
+==================================================
+
+Create the conceptual foundation for a Project Graph.
+
+The graph must eventually allow queries such as:
+
+"What systems are affected by this feature?"
+
+"Why does this code exist?"
+
+"What requirements does this feature implement?"
+
+"What tests verify this requirement?"
+
+"What decisions affect this system?"
+
+"What could break if this system changes?"
+
+For now, build the domain abstraction and persistence boundary.
+
+Do NOT attempt to build a sophisticated graph database immediately.
+
+A relational/document persistence layer with explicit relationships is acceptable for the initial implementation.
+
+==================================================
+AGENT ARCHITECTURE
+==================================================
+
+Create interfaces/contracts for specialized agents.
+
+Initial agents:
+
+Director
+Architect
+Developer
+QA Engineer
+Documentation Agent
+
+Agents must NOT be treated as independent chatbots.
+
+They operate against shared Project Intelligence.
+
+Define concepts for:
+
+Agent
+AgentRole
+AgentCapability
+AgentPermission
+WorkOrder
+AgentRun
+AgentOutput
+Review
+
+The eventual workflow is:
+
+Human Intent
+→ Director
+→ Project Intelligence
+→ Planner
+→ Specialist
+→ Executor
+→ Reviewer
+→ Human Approval
+→ Project Update
+
+Do not implement fully autonomous behavior yet.
+
+==================================================
+GOVERNANCE
+==================================================
+
+Create the foundation for risk-based autonomy.
+
+Three levels:
+
+GREEN
+Low-risk actions may execute automatically.
+
+YELLOW
+Actions require review.
+
+RED
+Actions require explicit human approval.
+
+Create domain concepts for:
+
+Permission
+RiskLevel
+ApprovalRequest
+ApprovalDecision
+
+Do not allow agents to bypass this architecture.
+
+==================================================
+CHANGE IMPACT
+==================================================
+
+Create the architectural foundation for future Change Impact Analysis.
+
+A proposed change should eventually be able to determine:
+
+- affected systems
+- affected features
+- affected requirements
+- affected decisions
+- affected assets
+- affected tests
+- affected documents
+- compatibility risks
+- architecture risks
+
+For now, define the interfaces and domain boundaries.
+
+Do not attempt to implement sophisticated impact inference yet.
+
+==================================================
+GAME BIBLE
+==================================================
+
+Create the foundation for a synchronized Game Bible.
+
+The Game Bible should eventually contain:
+
+Vision
+Game Design
+Systems
+Architecture
+Narrative
+Characters
+Art Direction
+Technical Constraints
+Development Status
+Requirements
+Decisions
+Roadmap
+
+IMPORTANT:
+
+The Game Bible must not become a second conflicting source of truth.
+
+It should eventually be generated/synchronized from Project Intelligence.
+
+==================================================
+GODOT
+==================================================
+
+Godot is the first engine adapter.
+
+However:
+
+Godot is NOT the foundation of the entire platform.
+
+The core Project Intelligence layer must remain engine-agnostic.
+
+Create the adapter boundary now.
+
+The Godot adapter will eventually understand:
+
+- scenes
+- nodes
+- resources
+- scripts
+- signals
+- autoloads
+- input maps
+- project settings
+- assets
+- builds
+- runtime errors
+
+For this phase, create the interface/boundary only.
+
+Do not build a full Godot integration yet.
+
+==================================================
+DEVELOPMENT RULES
+==================================================
+
+1. Keep the architecture modular.
+2. Keep core domain logic independent from UI.
+3. Keep Project Intelligence independent from any specific LLM.
+4. Keep agents independent from any specific AI provider.
+5. Keep engine adapters independent from Project Intelligence internals.
+6. Do not hard-code OpenAI/Claude/etc. into domain logic.
+7. Do not create fake AI functionality.
+8. Do not build unnecessary UI.
+9. Do not prematurely implement autonomous agents.
+10. Favor explicit domain models over vague "memory" abstractions.
+11. Everything consequential should eventually have provenance.
+12. Human approval remains fundamental to the product.
+
+==================================================
+ROADMAP
+==================================================
+
+Establish the roadmap in this order:
+
+PHASE 0 — Foundation
+PHASE 1 — Project Continuity
+PHASE 2 — AI Development Team
+PHASE 3 — Governed Development
+PHASE 4 — Development Execution
+PHASE 5 — Godot Development Environment
+PHASE 6 — Change Intelligence
+PHASE 7 — Project Health
+PHASE 8 — Asset Intelligence
+PHASE 9 — Background Development
+PHASE 10 — Engine Expansion
+PHASE 11 — Autonomous Development Runs
+PHASE 12 — AI Development Studio
+PHASE 13 — Ship the Game
+
+The immediate implementation target is ONLY:
+
+PHASE 0 + the architectural foundation of PHASE 1.
+
+==================================================
+FIRST MILESTONE
+==================================================
+
+The first milestone is:
+
+"Game Dev understands a project."
+
+It should establish the foundation for:
+
+- Project
+- Project Intelligence
+- Game Bible
+- Requirements
+- Decisions
+- Project Graph
+- Agent contracts
+- Governance contracts
+- Engine adapter contracts
+
+Do not jump ahead to asset generation, autonomous coding, background workers, or multi-engine support.
+
+==================================================
+DOCUMENTATION REQUIREMENT
+==================================================
+
+Every architectural decision made during implementation must be documented.
+
+Update the appropriate documentation when architecture changes.
+
+The project should never reach a state where the code architecture and the Game Dev development documentation disagree.
+
+==================================================
+GIT / REPOSITORY
+==================================================
+
+This project is being developed from:
+
+https://github.com/JerichoOmega/game-dev
+
+Keep the project compatible with GitHub-based development.
+
+Do not delete or overwrite useful existing work if it appears.
+
+==================================================
+YOUR FIRST TASK
+==================================================
+
+Before writing substantial implementation code:
+
+1. Inspect the repository.
+2. Determine the current technology stack.
+3. Determine whether any files already exist.
+4. Propose the exact initial architecture.
+5. Create the foundational project structure.
+6. Create/update the documentation.
+7. Implement only the minimal domain foundation necessary for Project Intelligence.
+8. Add tests for the foundational domain behavior.
+9. Run the available test/typecheck/build commands.
+10. Report exactly what was created, what was verified, and what remains.
+
+Do not proceed into later roadmap phases without completing and verifying this foundation.
+
+The goal of this first session is NOT to make a flashy demo.
+
+The goal is to establish the architecture that will allow Game Dev to become the AI development studio described above.
