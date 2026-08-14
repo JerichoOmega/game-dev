@@ -1,0 +1,108 @@
+Before implementation begins, revise the Phase 2 architecture to address these four points.
+
+1. CONTEXT CONTINUITY MUST BE AUTOMATIC
+
+The current design detects token pressure with trackUsage(), but requires the caller to manually construct the WorkHandoff.
+
+That is not sufficient.
+
+The intended product behavior is:
+
+conversation approaches its configured context threshold
+→ Game Dev detects context pressure
+→ Context Continuity automatically initiates compaction/handoff preparation
+→ important project knowledge is identified
+→ permanent project knowledge is promoted into Project Intelligence
+→ a bounded WorkHandoff is generated
+→ the next conversation/context can restore from that handoff
+→ the user should not have to manually summarize the conversation.
+
+Design this as a first-class Phase 2 capability.
+
+Create an application/infrastructure abstraction for context compaction/summarization so that Phase 2 does not hard-code a specific AI provider.
+
+The core domain must remain provider-agnostic.
+
+The architecture should support:
+- automatic threshold detection
+- configurable warning threshold
+- automatic handoff preparation
+- preservation of Project Intelligence
+- bounded narrative compression
+- live PI restoration
+- conversation lineage
+- explicit user visibility into what was preserved
+- graceful failure if summarization fails
+
+Do NOT put an AI SDK/provider directly into game-dev-core.
+
+2. FIX promoteToPI()
+
+The current signature:
+
+promoteToPI(conversationId, entityRef)
+
+is insufficient for creating a new PI entity.
+
+Define a proper promotion input that can represent a proposed Requirement, Decision, Task, constraint, or other supported project knowledge.
+
+The promotion flow should respect the existing GREEN/YELLOW/RED governance model.
+
+The resulting PI entity ID should then be referenced by the WorkHandoff.
+
+3. ADD GENESIS DRAFT EDITING
+
+The architecture says the user can edit generated Genesis requirements/decisions before committing, but the current API does not provide a mechanism to modify those drafts.
+
+Add the necessary domain/service/API contract for editing:
+- GenesisUnderstanding fields
+- DraftRequirements
+- DraftDecisions
+- open questions where appropriate
+
+The commit must use the final user-approved version.
+
+4. MAKE ENGINE SELECTION EXPLICIT
+
+Project Genesis must explicitly capture the intended engine/toolchain rather than deriving it ambiguously from technical direction.
+
+Add an engine/toolchain selection to Genesis.
+
+It should support the architecture's future engine adapter model, including Godot initially and Unity/Unreal later.
+
+Do not implement those future adapters in Phase 2.
+
+5. PRESERVE THE ORIGINAL PRODUCT VISION
+
+The Phase 2 architecture must remain compatible with the larger Game Dev roadmap:
+
+- Creative Director
+- Project Intelligence as source of truth
+- automatic documentation/Game Bible
+- multi-agent workflows
+- context continuity
+- automatic conversation compression
+- approval/governance
+- engine adapters
+- built-in asset/3D generation capabilities
+- built-in world-building tools
+- VFX/tooling
+- future AI provider abstraction
+- human remains the final authority
+
+Do not implement these later capabilities now. Ensure Phase 2 does not architect itself into a corner.
+
+After making these design corrections, provide ONLY:
+
+A. The revised Context Continuity architecture
+B. The revised Genesis changes
+C. Any new interfaces/entities required
+D. Revised implementation order
+E. Exact first implementation task
+
+Do not write code.
+Do not modify the repository.
+
+End with:
+
+DESIGN REVISION COMPLETE — NO IMPLEMENTATION STARTED
