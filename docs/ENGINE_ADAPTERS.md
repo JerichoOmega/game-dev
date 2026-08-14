@@ -52,6 +52,12 @@ Godot 4 is the first supported engine.
 - `build(projectRootPath, platform)` → GodotBuildResult
 - `parseRuntimeErrors(logContent)` → GodotRuntimeError[]
 
+**Phase 5 core loop:**
+
+```
+Change → Run → Observe → Diagnose → Change → Verify
+```
+
 **Phase 0 status:** Interface defined. Implementation is a stub. `GODOT_ENGINE_ADAPTER.implemented === false`.
 
 ---
@@ -62,7 +68,7 @@ Godot 4 is the first supported engine.
 2. Define the engine-specific data types (scenes, scripts, nodes, etc.)
 3. Define the adapter interface extending or paralleling `GodotAdapter`
 4. Add an `EngineAdapter` registration object
-5. Set `implemented: false` until Phase 10 (or when the adapter is ready)
+5. Set `implemented: false` until the implementation phase
 6. Create the concrete implementation in `artifacts/api-server/src/engines/<engine>/`
 7. Register the adapter in the `EngineAdapter` registry
 
@@ -103,3 +109,14 @@ const GODOT_ENGINE_ADAPTER: EngineAdapter = {
 ```
 
 Future phases will provide a runtime registry that allows the API server to look up and instantiate the correct adapter based on a project's `engine` field.
+
+---
+
+## Roadmap
+
+| Phase | Engine | Status |
+|-------|--------|--------|
+| Phase 5 | Godot 4 | Interface defined; implementation planned |
+| Phase 13 | Unity | Planned after Godot is mature |
+| Phase 13 | Unreal | Planned after Godot is mature |
+| Phase 13+ | Additional engines | As justified by user demand |

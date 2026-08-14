@@ -8,6 +8,8 @@
 4. **Explicit domain models** — structured types over vague "memory" abstractions.
 5. **Provenance** — every consequential change has a recorded author and reason.
 6. **Human primacy** — the governance layer cannot be bypassed by any agent.
+7. **Provider independence** — own the orchestration layer; AI providers are replaceable components.
+8. **Evidence over AI claims** — every significant finding is backed by structured, recorded evidence.
 
 ---
 
@@ -15,7 +17,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                     User Interface                      │  (Future)
+│           Creative Director Studio (Phase 2)            │  Web UI
 ├─────────────────────────────────────────────────────────┤
 │                     API Server                          │  artifacts/api-server
 ├───────────────────────┬─────────────────────────────────┤
@@ -38,8 +40,8 @@
 │   Concrete persistence (Drizzle + PostgreSQL)           │  Phase 1
 ├──────────────────────────────┬──────────────────────────┤
 │   Engine Adapters            │   AI Provider Adapters   │
-│   - Godot (Phase 5)          │   - (Phase 2, pluggable) │
-│   - Unity (Phase 10)         │                          │
+│   - Godot (Phase 5)          │   - (Phase 2+, pluggable)│
+│   - Unity (Phase 13)         │                          │
 └──────────────────────────────┴──────────────────────────┘
 ```
 
@@ -48,7 +50,7 @@
 ## Package Structure
 
 ```
-lib/game-dev-core/          ← Core domain library (this phase)
+lib/game-dev-core/          ← Core domain library (Phase 0 — complete)
   src/core/
     project/                ← Project entity
     intelligence/           ← ProjectIntelligence service interface
@@ -66,7 +68,7 @@ lib/game-dev-core/          ← Core domain library (this phase)
   src/infrastructure/
     persistence/            ← ProjectIntelligenceStore interface + utilities
 
-artifacts/api-server/       ← Express API (Phase 1 will add routes here)
+artifacts/api-server/       ← Express API (Phase 1 adds CRUD routes here)
 ```
 
 ---
@@ -101,6 +103,13 @@ EntityRef (subject of proposed change)
   → ChangeImpactResult returned to user / agent
 ```
 
+### Overall Development Loop
+
+```
+Idea → Research → Design → Prototype → Evidence → Commit
+     → Production → Create → Build → Play → QA → Ship
+```
+
 ---
 
 ## Key Architectural Decisions
@@ -115,13 +124,18 @@ EntityRef (subject of proposed change)
 | DEC-0006 | RiskLevel drives autonomous vs. approval-required actions | Ensures human remains in control without blocking low-risk automation |
 | DEC-0007 | Godot adapter is an interface-only stub at Phase 0 | Prevents engine coupling before the core architecture is stable |
 | DEC-0008 | History is append-only (no updates or deletes) | Provides trustworthy provenance; all changes are traceable |
+| DEC-0009 | Prototype and Production are distinct operating modes | Prototype prioritizes speed; Production requires tests, docs, evidence |
+| DEC-0010 | Provider independence enforced at agent interface boundary | AI models, asset generators, and engines are replaceable components |
 
 ---
 
 ## What Is NOT in the Core Domain Library
 
 - Concrete database schemas (Phase 1, Drizzle)
-- AI provider calls (Phase 2, pluggable adapters)
+- AI provider calls (Phase 2+, pluggable adapters — full AI Studio in Phase 8)
 - Express route handlers (API server)
 - Godot file parsing (Phase 5, Godot adapter implementation)
-- UI components (future frontend artifact)
+- Unity / Unreal adapters (Phase 13, Multi-Engine)
+- UI components (Phase 2, Creative Director Studio)
+- Asset generation pipelines (Phase 6, Atlas / Creative Studio)
+- Runtime intelligence (Phase 7)

@@ -1,22 +1,43 @@
 # Game Dev
 
-**An AI-native game development studio where the human remains the Creative Director and AI operates as a coordinated development team.**
+**An AI-native game development operating system where the human remains the Creative Director and AI operates as a coordinated development team.**
 
-Game Dev is not a game generator or an AI coding assistant. It is a structured environment that maintains **Project Intelligence** — a living, traceable model of what a game is, why it is designed a certain way, and what still needs to be done — and uses that intelligence to govern a team of AI agents that help you finish and ship.
+Game Dev is not a game generator or an AI coding assistant. It is a structured environment that maintains **Project Intelligence** — a living, traceable model of what a game is, why it is designed a certain way, and what still needs to be done — and uses that intelligence to govern a team of AI agents that help you research, design, build, and ship.
+
+The overall development loop is:
+
+```
+Idea → Research → Design → Prototype → Evidence → Commit → Production → Create → Build → Play → QA → Ship
+```
 
 ---
 
-## Current Status: Phase 0 — Foundation
+## Current Status
 
-The core domain library (`lib/game-dev-core`) has been established. It contains:
+| Phase | Name | Status |
+|-------|------|--------|
+| Phase 0 | Foundation | ✅ Complete |
+| Phase 1 | Project Intelligence | ⏳ Next |
+| Phase 2 | Creative Director Studio | Planned |
+| Phase 3 | Idea Lab | Planned |
+| Phase 4 | Prototype Lab | Planned |
+| Phase 5 | Engine Control (Godot) | Planned |
+
+**Phase 0 verification:** 52 tests passing · TypeScript builds clean
+
+---
+
+## Phase 0 Deliverables
+
+The core domain library (`lib/game-dev-core`) establishes:
 
 - All domain model types: Project, Requirement, Decision, System, Feature, Task, WorkOrder, Agent, Asset, Scene, Test, Evidence, Change, Commit, Document
-- Project Graph relationship model
+- Project Graph relationship model (14 relationship types)
 - Agent role contracts (Director, Architect, Developer, QA, Documentation)
 - Governance model (GREEN / YELLOW / RED risk tiers)
 - Change Impact Analysis interface
-- Game Bible interface
-- Godot engine adapter interface (boundary only — implementation is Phase 5)
+- Game Bible projection interface
+- Godot engine adapter interface (boundary only — Phase 5 implementation)
 - Full documentation suite (`docs/`)
 - Tests for all foundational domain behaviour
 
@@ -26,8 +47,8 @@ The core domain library (`lib/game-dev-core`) has been established. It contains:
 
 | Document | Description |
 |----------|-------------|
+| `docs/ROADMAP.md` | **Master Roadmap v1.0 — LOCKED** (16 phases) |
 | `docs/PRODUCT_VISION.md` | Mission, thesis, target user |
-| `docs/ROADMAP.md` | Development phases (0–13) |
 | `docs/ARCHITECTURE.md` | Layer diagram, decisions, package structure |
 | `docs/PROJECT_INTELLIGENCE.md` | The intelligence model in detail |
 | `docs/GAME_BIBLE.md` | Game Bible design and constraints |
@@ -68,8 +89,10 @@ pnpm run typecheck
 
 ---
 
-## Development Phases
+## Next Engineering Phase
 
-See `docs/ROADMAP.md` for the full roadmap.
+**Phase 1 — Project Intelligence**
 
-**Next:** Phase 1 — Project Continuity (concrete persistence, CRUD API routes, Game Bible generation)
+Persistent storage, repository implementations, graph traversal, change-impact analysis, Game Bible generation.
+
+See `docs/ROADMAP.md` for the full 16-phase master roadmap.
