@@ -3,12 +3,34 @@ import type {
   HistoryRepository,
 } from "@workspace/game-dev-core";
 import { generateId, now } from "@workspace/game-dev-core";
-import { eq, and, gte } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "@workspace/db/schema";
 import { changesTable, commitsTable } from "@workspace/db/schema";
 
 type DB = NodePgDatabase<typeof schema>;
+
+// ---------------------------------------------------------------------------
+// JSONB mapping helpers
+// ---------------------------------------------------------------------------
+
+function toEntityRef(raw: unknown): EntityRef {
+  const v = raw as Record<string, unknown>;
+  return {
+    kind: v["kind"] as EntityKind,
+    id: v["id"] as string,
+    ...(typeof v["label"] === "string" ? { label: v["label"] } : {}),
+  };
+}
+
+function toEntityRefArray(raw: unknown): EntityRef[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(toEntityRef);
+}
+
+// ---------------------------------------------------------------------------
+// Row → domain mappers
+// ---------------------------------------------------------------------------
 
 function rowToChange(row: typeof changesTable.$inferSelect): Change {
   return {
@@ -35,11 +57,15 @@ function rowToCommit(row: typeof commitsTable.$inferSelect): Commit {
     author: row.author,
     branch: row.branch,
     changeIds: (row.changeIds as string[]) ?? [],
-    touchedEntities: (row.touchedEntities as EntityRef[]) ?? [],
+    touchedEntities: toEntityRefArray(row.touchedEntities),
     committedAt: row.committedAt,
     source: row.source as "agent" | "human",
   };
 }
+
+// ---------------------------------------------------------------------------
+// Repository
+// ---------------------------------------------------------------------------
 
 export class DrizzleHistoryRepository implements HistoryRepository {
   constructor(private db: DB) {}

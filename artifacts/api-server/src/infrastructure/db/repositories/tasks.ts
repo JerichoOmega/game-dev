@@ -1,6 +1,6 @@
 import type {
   Task, TaskStatus, TaskType, WorkOrder, WorkOrderStatus,
-  TaskRepository, WorkOrderRepository,
+  TaskRepository, WorkOrderRepository, EntityRef, WorkOrderInstruction,
 } from "@workspace/game-dev-core";
 import { generateId, now } from "@workspace/game-dev-core";
 import { eq } from "drizzle-orm";
@@ -9,6 +9,43 @@ import type * as schema from "@workspace/db/schema";
 import { tasksTable, workOrdersTable } from "@workspace/db/schema";
 
 type DB = NodePgDatabase<typeof schema>;
+
+// ---------------------------------------------------------------------------
+// JSONB mapping helpers — no unsafe `as any` beyond the initial unknown boundary
+// ---------------------------------------------------------------------------
+
+function toEntityRef(raw: unknown): EntityRef {
+  const v = raw as Record<string, unknown>;
+  return {
+    kind: v["kind"] as EntityRef["kind"],
+    id: v["id"] as string,
+    ...(typeof v["label"] === "string" ? { label: v["label"] } : {}),
+  };
+}
+
+function toEntityRefArray(raw: unknown): EntityRef[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(toEntityRef);
+}
+
+function toWorkOrderInstruction(raw: unknown): WorkOrderInstruction {
+  const v = raw as Record<string, unknown>;
+  return {
+    sequence: v["sequence"] as number,
+    description: v["description"] as string,
+    taskIds: Array.isArray(v["taskIds"]) ? (v["taskIds"] as string[]) : [],
+    expectedOutput: typeof v["expectedOutput"] === "string" ? v["expectedOutput"] : "",
+  };
+}
+
+function toWorkOrderInstructionArray(raw: unknown): WorkOrderInstruction[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(toWorkOrderInstruction);
+}
+
+// ---------------------------------------------------------------------------
+// Row → domain mappers
+// ---------------------------------------------------------------------------
 
 function rowToTask(row: typeof tasksTable.$inferSelect): Task {
   return {
@@ -19,8 +56,8 @@ function rowToTask(row: typeof tasksTable.$inferSelect): Task {
     type: row.type as TaskType,
     status: row.status as TaskStatus,
     priority: row.priority as Task["priority"],
-    targets: (row.targets as any[]) ?? [],
-    blockedBy: (row.blockedBy as string[]) ?? [],
+    targets: toEntityRefArray(row.targets),
+    blockedBy: Array.isArray(row.blockedBy) ? (row.blockedBy as string[]) : [],
     assignee: row.assignee ?? undefined,
     estimatedHours: row.estimatedHours ? Number(row.estimatedHours) : undefined,
     actualHours: row.actualHours ? Number(row.actualHours) : undefined,
@@ -36,19 +73,23 @@ function rowToWorkOrder(row: typeof workOrdersTable.$inferSelect): WorkOrder {
     projectId: row.projectId,
     title: row.title,
     intent: row.intent,
-    instructions: (row.instructions as any[]) ?? [],
+    instructions: toWorkOrderInstructionArray(row.instructions),
     status: row.status as WorkOrderStatus,
     targetAgentRole: row.targetAgentRole as WorkOrder["targetAgentRole"],
     riskLevel: row.riskLevel as WorkOrder["riskLevel"],
     approvalId: row.approvalId ?? undefined,
     agentRunId: row.agentRunId ?? undefined,
-    readScope: (row.readScope as any[]) ?? [],
-    writeScope: (row.writeScope as any[]) ?? [],
+    readScope: toEntityRefArray(row.readScope),
+    writeScope: toEntityRefArray(row.writeScope),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Repositories
+// ---------------------------------------------------------------------------
 
 export class DrizzleTaskRepository implements TaskRepository {
   constructor(private db: DB) {}

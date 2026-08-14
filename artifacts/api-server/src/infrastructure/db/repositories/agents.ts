@@ -1,6 +1,6 @@
 import type {
   Agent, AgentRole, AgentStatus, AgentRun, AgentRunStatus, AgentOutput,
-  Review, ReviewDecision, AgentRepository,
+  Review, ReviewDecision, AgentRepository, PermissionScope,
 } from "@workspace/game-dev-core";
 import { generateId, now } from "@workspace/game-dev-core";
 import { eq } from "drizzle-orm";
@@ -10,6 +10,40 @@ import { agentsTable, agentRunsTable, reviewsTable } from "@workspace/db/schema"
 
 type DB = NodePgDatabase<typeof schema>;
 
+// ---------------------------------------------------------------------------
+// JSONB mapping helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Map the grantedScopes JSONB column.
+ * The schema uses $type<string[]>(); we cast to the narrower PermissionScope[]
+ * at the infrastructure boundary — no `as any` required.
+ */
+function toPermissionScopeArray(raw: string[]): PermissionScope[] {
+  return raw as PermissionScope[];
+}
+
+/**
+ * Map the output JSONB column to AgentOutput.
+ * Validates the minimum required shape without using `as any`.
+ */
+function toAgentOutput(raw: unknown): AgentOutput | undefined {
+  if (raw === null || raw === undefined || typeof raw !== "object") return undefined;
+  const v = raw as Record<string, unknown>;
+  if (typeof v["runId"] !== "string" || typeof v["summary"] !== "string") return undefined;
+  return {
+    runId: v["runId"],
+    items: Array.isArray(v["items"]) ? (v["items"] as AgentOutput["items"]) : [],
+    summary: v["summary"],
+    requiresApproval: Boolean(v["requiresApproval"]),
+    producedAt: typeof v["producedAt"] === "string" ? v["producedAt"] : now(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Row → domain mappers
+// ---------------------------------------------------------------------------
+
 function rowToAgent(row: typeof agentsTable.$inferSelect): Agent {
   return {
     id: row.id,
@@ -18,7 +52,7 @@ function rowToAgent(row: typeof agentsTable.$inferSelect): Agent {
     status: row.status as AgentStatus,
     modelProvider: row.modelProvider ?? undefined,
     modelId: row.modelId ?? undefined,
-    grantedScopes: (row.grantedScopes as import("@workspace/game-dev-core").PermissionScope[]) ?? [],
+    grantedScopes: toPermissionScopeArray(row.grantedScopes),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -33,7 +67,7 @@ function rowToRun(row: typeof agentRunsTable.$inferSelect): AgentRun {
     status: row.status as AgentRunStatus,
     startedAt: row.startedAt ?? undefined,
     completedAt: row.completedAt ?? undefined,
-    output: row.output as AgentOutput | undefined,
+    output: toAgentOutput(row.output),
     error: row.error ?? undefined,
     tokenUsage: row.tokenUsage ?? undefined,
     createdAt: row.createdAt,
@@ -52,6 +86,10 @@ function rowToReview(row: typeof reviewsTable.$inferSelect): Review {
     reviewedAt: row.reviewedAt,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Repository
+// ---------------------------------------------------------------------------
 
 export class DrizzleAgentRepository implements AgentRepository {
   constructor(private db: DB) {}

@@ -1,13 +1,36 @@
 import type {
-  Decision, DecisionId, DecisionRevision, DecisionRepository,
+  Decision, DecisionId, DecisionRevision, DecisionApproval, DecisionRepository,
 } from "@workspace/game-dev-core";
-import { generateId, now } from "@workspace/game-dev-core";
+import { formatDecisionId, generateId, now } from "@workspace/game-dev-core";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "@workspace/db/schema";
 import { decisionsTable, decisionRevisionsTable } from "@workspace/db/schema";
 
 type DB = NodePgDatabase<typeof schema>;
+
+// ---------------------------------------------------------------------------
+// JSONB mapping helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Map the `approval` JSONB column to a typed DecisionApproval.
+ * Does NOT use `as any` — validates required fields explicitly.
+ */
+function toDecisionApproval(raw: unknown): DecisionApproval | undefined {
+  if (raw === null || raw === undefined || typeof raw !== "object") return undefined;
+  const v = raw as Record<string, unknown>;
+  if (typeof v["approvedBy"] !== "string" || typeof v["approvedAt"] !== "string") return undefined;
+  return {
+    approvedBy: v["approvedBy"],
+    approvedAt: v["approvedAt"],
+    ...(typeof v["notes"] === "string" ? { notes: v["notes"] } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Row → domain mapper
+// ---------------------------------------------------------------------------
 
 function rowToDecision(row: typeof decisionsTable.$inferSelect): Decision {
   return {
@@ -22,7 +45,7 @@ function rowToDecision(row: typeof decisionsTable.$inferSelect): Decision {
     status: row.status as Decision["status"],
     riskLevel: row.riskLevel as Decision["riskLevel"],
     source: row.source,
-    approval: row.approval as import("@workspace/game-dev-core").DecisionApproval | undefined ?? undefined,
+    approval: toDecisionApproval(row.approval),
     affectedSystems: (row.affectedSystems as string[]) ?? [],
     relatedRequirements: (row.relatedRequirements as string[]) ?? [],
     supersedes: (row.supersedes as string[]) ?? [],
@@ -32,11 +55,21 @@ function rowToDecision(row: typeof decisionsTable.$inferSelect): Decision {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Repository
+// ---------------------------------------------------------------------------
+
 export class DrizzleDecisionRepository implements DecisionRepository {
   constructor(private db: DB) {}
 
-  async create(data: Omit<Decision, "id" | "createdAt" | "updatedAt"> & { id?: string }): Promise<Decision> {
-    const id = (data as any).id ?? generateId("dec");
+  private seq = 0;
+
+  async create(data: Omit<Decision, "id" | "createdAt" | "updatedAt">): Promise<Decision> {
+    // Sequence-based DEC-NNNN id — count existing rows to derive next number
+    const existing = await this.db.select({ id: decisionsTable.id }).from(decisionsTable);
+    this.seq = Math.max(this.seq, existing.length);
+    this.seq += 1;
+    const id = formatDecisionId(this.seq);
     const createdAt = now();
     const updatedAt = createdAt;
 
@@ -52,7 +85,7 @@ export class DrizzleDecisionRepository implements DecisionRepository {
       status: data.status,
       riskLevel: data.riskLevel,
       source: data.source,
-      approval: (data.approval as any) ?? null,
+      approval: data.approval ?? null,
       affectedSystems: data.affectedSystems,
       relatedRequirements: data.relatedRequirements,
       supersedes: data.supersedes,

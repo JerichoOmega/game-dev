@@ -1,11 +1,29 @@
 import type {
   Requirement, RequirementId, RequirementRevision, RequirementRepository,
+  RequirementType,
 } from "@workspace/game-dev-core";
-import { generateId, now } from "@workspace/game-dev-core";
+import { formatRequirementId, generateId, now } from "@workspace/game-dev-core";
 import { eq, and } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "@workspace/db/schema";
 import { requirementsTable, requirementRevisionsTable } from "@workspace/db/schema";
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Derive the REQ category code from the domain RequirementType. */
+function deriveCategoryCode(type: RequirementType): string {
+  switch (type) {
+    case "functional":     return "FUNC";
+    case "non_functional": return "NONFUNC";
+    case "design":         return "DESIGN";
+    case "technical":      return "TECH";
+    case "narrative":      return "NARR";
+    case "accessibility":  return "ACCESS";
+    default:               return (type as string).toUpperCase();
+  }
+}
 
 type DB = NodePgDatabase<typeof schema>;
 
@@ -33,8 +51,17 @@ function rowToRequirement(row: typeof requirementsTable.$inferSelect): Requireme
 export class DrizzleRequirementRepository implements RequirementRepository {
   constructor(private db: DB) {}
 
-  async create(data: Omit<Requirement, "id" | "createdAt" | "updatedAt"> & { id?: string }): Promise<Requirement> {
-    const id = (data as any).id ?? generateId("req");
+  async create(data: Omit<Requirement, "id" | "createdAt" | "updatedAt">): Promise<Requirement> {
+    // Derive stable REQ-CATEGORY-NNN ID.
+    // The seq counter is GLOBAL across all projects (requirements.id is the PK
+    // and must be unique DB-wide), derived by counting all existing rows whose
+    // id starts with the same REQ-<CATEGORY>- prefix.
+    const category = deriveCategoryCode(data.type);
+    const allWithCategory = await this.db
+      .select({ id: requirementsTable.id })
+      .from(requirementsTable);
+    const seq = allWithCategory.filter((r) => r.id.startsWith(`REQ-${category}-`)).length + 1;
+    const id = formatRequirementId(category, seq);
     const createdAt = now();
     const updatedAt = createdAt;
 

@@ -1,5 +1,5 @@
 import type {
-  Evidence, EvidenceType, EvidenceStatus, EvidenceRepository,
+  Evidence, EvidenceType, EvidenceStatus, EvidenceRepository, TestRunEvidence,
 } from "@workspace/game-dev-core";
 import { generateId, now } from "@workspace/game-dev-core";
 import { eq } from "drizzle-orm";
@@ -9,8 +9,12 @@ import { evidenceTable } from "@workspace/db/schema";
 
 type DB = NodePgDatabase<typeof schema>;
 
+// ---------------------------------------------------------------------------
+// Row → domain mapper
+// ---------------------------------------------------------------------------
+
 function rowToEvidence(row: typeof evidenceTable.$inferSelect): Evidence {
-  return {
+  const base: Evidence = {
     id: row.id,
     projectId: row.projectId,
     type: row.type as EvidenceType,
@@ -28,7 +32,49 @@ function rowToEvidence(row: typeof evidenceTable.$inferSelect): Evidence {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+
+  // Enrich with TestRunEvidence fields if present — typed explicitly, not via `as any`
+  if (row.type === "test_run" && row.suiteName != null) {
+    const testRun = base as TestRunEvidence;
+    (testRun as { suiteName: string }).suiteName = row.suiteName;
+    (testRun as { totalTests: number }).totalTests = row.totalTests ?? 0;
+    (testRun as { passed: number }).passed = row.passed ?? 0;
+    (testRun as { failed: number }).failed = row.failed ?? 0;
+    (testRun as { skipped: number }).skipped = row.skipped ?? 0;
+    (testRun as { results: unknown[] }).results = [];
+    return testRun;
+  }
+
+  return base;
 }
+
+/**
+ * Extract TestRunEvidence-specific fields from the Evidence input.
+ * Uses discriminated union narrowing rather than `as any`.
+ */
+function extractTestRunFields(data: Evidence | (Evidence & Partial<TestRunEvidence>)): {
+  suiteName: string | null;
+  totalTests: number | null;
+  passed: number | null;
+  failed: number | null;
+  skipped: number | null;
+} {
+  if (data.type === "test_run") {
+    const tr = data as Partial<TestRunEvidence>;
+    return {
+      suiteName: tr.suiteName ?? null,
+      totalTests: tr.totalTests ?? null,
+      passed: tr.passed ?? null,
+      failed: tr.failed ?? null,
+      skipped: tr.skipped ?? null,
+    };
+  }
+  return { suiteName: null, totalTests: null, passed: null, failed: null, skipped: null };
+}
+
+// ---------------------------------------------------------------------------
+// Repository
+// ---------------------------------------------------------------------------
 
 export class DrizzleEvidenceRepository implements EvidenceRepository {
   constructor(private db: DB) {}
@@ -37,6 +83,8 @@ export class DrizzleEvidenceRepository implements EvidenceRepository {
     const id = generateId("ev");
     const createdAt = now();
     const updatedAt = createdAt;
+    const testRunFields = extractTestRunFields(data as Evidence);
+
     await this.db.insert(evidenceTable).values({
       id, createdAt, updatedAt,
       projectId: data.projectId,
@@ -52,12 +100,7 @@ export class DrizzleEvidenceRepository implements EvidenceRepository {
       humanVerifiedBy: data.humanVerifiedBy ?? null,
       humanVerifiedAt: data.humanVerifiedAt ?? null,
       notes: data.notes ?? null,
-      // test_run extra fields — cast to any to allow spreading test-specific fields
-      suiteName: (data as any).suiteName ?? null,
-      totalTests: (data as any).totalTests ?? null,
-      passed: (data as any).passed ?? null,
-      failed: (data as any).failed ?? null,
-      skipped: (data as any).skipped ?? null,
+      ...testRunFields,
     });
     return { ...data, id, createdAt, updatedAt };
   }
