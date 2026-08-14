@@ -1,0 +1,2 @@
+- [Phase 1 infrastructure](phase1-infra.md) — store factory pattern, Drizzle repos, in-memory repos, ID generation rules
+- [Phase 1 test setup](phase1-tests.md) — Vitest config, test isolation rules, singleFork requirement

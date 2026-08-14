@@ -1,0 +1,291 @@
+APPROVED: BEGIN PHASE 1 — PROJECT INTELLIGENCE.
+
+Use the locked Master Roadmap v1.0 and the existing Phase 0 architecture as the source of truth.
+
+Do NOT redesign or replace the Phase 0 domain model.
+
+Do NOT jump ahead into Phase 2, Idea Lab, Prototype Lab, Atlas, Runtime Intelligence, or other future phases.
+
+The goal of this task is to make Project Intelligence real and persistent.
+
+PHASE 1 EXIT CRITERION:
+
+A project can be persisted, queried, changed, traced, and regenerated without loose documents becoming the source of truth.
+
+START BY INSPECTING THE EXISTING IMPLEMENTATION.
+
+Primary starting point:
+
+lib/game-dev-core/src/infrastructure/persistence/index.ts
+
+The existing ProjectIntelligenceStore interface defines the repositories that need concrete persistence.
+
+Inspect:
+
+- All Phase 0 domain entities
+- Repository interfaces
+- ProjectIntelligenceStore
+- Existing Drizzle setup
+- lib/db
+- Existing API server
+- Existing routes
+- Existing tests
+- Existing documentation
+- Any current persistence abstractions
+
+Then produce a short implementation plan BEFORE making substantial changes.
+
+PHASE 1 IMPLEMENTATION ORDER:
+
+1. DATABASE SCHEMA
+
+Implement the Drizzle schema required to persist the Phase 0 domain.
+
+Cover the existing entities and relationships, including as appropriate:
+
+- Projects
+- Project settings
+- Requirements
+- Requirement revisions/history
+- Decisions
+- Decision supersession
+- Relationships
+- Tasks
+- Work Orders
+- Agent definitions/roles
+- Agent runs
+- Agent outputs
+- Reviews
+- Permissions
+- Approval requests
+- Approval decisions
+- Evidence
+- Test runs
+- Test case results
+- Changes
+- Commits
+- Game Bible state/staleness
+
+Do not invent unnecessary domain concepts.
+
+Use the existing domain model and repository interfaces to drive the schema.
+
+2. CONCRETE REPOSITORIES
+
+Implement the repository interfaces against Drizzle.
+
+The concrete repositories should live in the appropriate infrastructure/database layer rather than leaking database-specific types into the core domain.
+
+The core package must remain independent of Drizzle.
+
+3. PROJECT INTELLIGENCE STORE
+
+Replace the placeholder/in-memory persistence behavior with the concrete persistent implementation.
+
+ProjectIntelligenceStore should be able to provide the complete project intelligence repository set.
+
+4. PROJECT GRAPH
+
+Implement persistent relationship storage and the graph queries required by the existing Phase 0 graph abstraction.
+
+Support:
+
+- Relationship creation
+- Relationship lookup
+- Traversal
+- Impact queries
+
+Do not create a second competing graph model.
+
+5. CHANGE IMPACT
+
+Implement the Phase 1 change-impact capability.
+
+A meaningful change should be able to identify:
+
+- Direct impacts
+- Related dependencies
+- Secondary impacts
+- Relevant requirements
+- Relevant decisions
+- Relevant tasks/work orders
+- Relevant evidence
+
+Use the existing relationship graph rather than duplicating dependency logic.
+
+6. PROVENANCE
+
+Make project artifacts traceable.
+
+Where the existing domain supports it, retain:
+
+- Creator
+- Agent/run
+- Source
+- Parent/derived artifact
+- Change
+- Commit
+- Version/revision
+
+Do not invent an overcomplicated provenance framework if the existing history model already provides the needed relationships.
+
+7. PROJECT INTELLIGENCE SERVICE
+
+Implement the concrete ProjectIntelligence service behavior needed for:
+
+- Project context retrieval
+- Related artifact retrieval
+- Impact analysis
+- Traceability
+- Project history
+- Staleness detection
+
+The service should compose existing repositories rather than become a second database layer.
+
+8. GAME BIBLE PROJECTION
+
+Implement generation of the Game Bible from Project Intelligence.
+
+Important:
+
+The Game Bible is a PROJECTION.
+
+It is NOT the source of truth.
+
+Changes to project truth happen through Project Intelligence/domain repositories, then the Game Bible projection is regenerated.
+
+Implement staleness detection so the system can determine when the projection no longer reflects current project state.
+
+9. API
+
+Expose the minimum useful API required to exercise Phase 1.
+
+At minimum, establish clean routes for:
+
+- Projects
+- Requirements
+- Decisions
+- Relationships
+- Tasks/work orders
+- Evidence
+- Project intelligence/context
+- Impact analysis
+
+Do not build the full Creative Director UI yet.
+
+Do not build conversational AI yet.
+
+10. TESTING
+
+Add comprehensive Phase 1 tests.
+
+At minimum test:
+
+PERSISTENCE
+- Create project
+- Read project
+- Update project
+- Persist/reload project
+
+REQUIREMENTS
+- Create requirement
+- Revision history
+- Retrieval
+
+DECISIONS
+- Create decision
+- Supersession chain
+- Retrieval
+
+GRAPH
+- Create relationships
+- Traverse relationships
+- Impact queries
+
+HISTORY
+- Record changes
+- Record commits
+- Retrieve timeline
+
+PROVENANCE
+- Trace an artifact through its history/source where supported
+
+GAME BIBLE
+- Generate projection
+- Detect stale projection
+- Regenerate projection
+
+PROJECT INTELLIGENCE
+- Retrieve project context
+- Retrieve related artifacts
+- Run impact analysis
+
+API
+- Basic CRUD/integration tests for the Phase 1 routes
+
+REGRESSION
+- ALL existing Phase 0 tests must continue passing.
+
+11. VALIDATION
+
+Run:
+
+- Full test suite
+- TypeScript/typecheck
+- Any existing lint/build validation
+- Database migration/schema validation where applicable
+
+Do not report success based only on compilation.
+
+12. DOCUMENTATION
+
+Update documentation only where necessary to reflect the ACTUAL Phase 1 implementation.
+
+Do not document future functionality as if it exists.
+
+Maintain the locked roadmap.
+
+13. GIT
+
+Make focused commits.
+
+Prefer logical commits such as:
+
+- feat(db): add Phase 1 persistence schema
+- feat(core): implement persistent repositories
+- feat(intelligence): implement project intelligence
+- feat(api): add Phase 1 project routes
+- test: add Phase 1 persistence and intelligence coverage
+- docs: document Phase 1 implementation
+
+If the project prefers a different commit convention, follow the existing convention.
+
+Do not squash unrelated history.
+
+FINAL REPORT MUST INCLUDE:
+
+1. Files changed
+2. Database tables/schema added
+3. Repository implementations completed
+4. API routes added
+5. Project Intelligence capabilities implemented
+6. Game Bible projection capabilities implemented
+7. Tests added
+8. Full test result
+9. Typecheck result
+10. Build/lint result
+11. Migration result
+12. Git commits
+13. Any known limitations
+14. Whether the Phase 1 exit criterion is fully satisfied
+15. Recommended next task
+
+IMPORTANT:
+
+If you encounter an architectural conflict between the Phase 0 interfaces and the requirements above, STOP and report the conflict before inventing a workaround.
+
+Preserve the principle:
+
+CORE DOMAIN → REPOSITORY INTERFACES → INFRASTRUCTURE → API
+
+Do not allow Drizzle/database types to leak into game-dev-core.
