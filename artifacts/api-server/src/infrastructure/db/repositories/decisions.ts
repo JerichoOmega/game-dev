@@ -1,0 +1,115 @@
+import type {
+  Decision, DecisionId, DecisionRevision, DecisionRepository,
+} from "@workspace/game-dev-core";
+import { generateId, now } from "@workspace/game-dev-core";
+import { eq } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type * as schema from "@workspace/db/schema";
+import { decisionsTable, decisionRevisionsTable } from "@workspace/db/schema";
+
+type DB = NodePgDatabase<typeof schema>;
+
+function rowToDecision(row: typeof decisionsTable.$inferSelect): Decision {
+  return {
+    id: row.id as DecisionId,
+    projectId: row.projectId,
+    title: row.title,
+    context: row.context,
+    rationale: row.rationale,
+    alternatives: (row.alternatives as string[] | null) ?? undefined,
+    consequences: row.consequences ?? undefined,
+    category: row.category as Decision["category"],
+    status: row.status as Decision["status"],
+    riskLevel: row.riskLevel as Decision["riskLevel"],
+    source: row.source,
+    approval: row.approval as import("@workspace/game-dev-core").DecisionApproval | undefined ?? undefined,
+    affectedSystems: (row.affectedSystems as string[]) ?? [],
+    relatedRequirements: (row.relatedRequirements as string[]) ?? [],
+    supersedes: (row.supersedes as string[]) ?? [],
+    supersededBy: row.supersededBy ?? undefined,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export class DrizzleDecisionRepository implements DecisionRepository {
+  constructor(private db: DB) {}
+
+  async create(data: Omit<Decision, "id" | "createdAt" | "updatedAt"> & { id?: string }): Promise<Decision> {
+    const id = (data as any).id ?? generateId("dec");
+    const createdAt = now();
+    const updatedAt = createdAt;
+
+    await this.db.insert(decisionsTable).values({
+      id, createdAt, updatedAt,
+      projectId: data.projectId,
+      title: data.title,
+      context: data.context,
+      rationale: data.rationale,
+      alternatives: data.alternatives ?? null,
+      consequences: data.consequences ?? null,
+      category: data.category,
+      status: data.status,
+      riskLevel: data.riskLevel,
+      source: data.source,
+      approval: (data.approval as any) ?? null,
+      affectedSystems: data.affectedSystems,
+      relatedRequirements: data.relatedRequirements,
+      supersedes: data.supersedes,
+      supersededBy: data.supersededBy ?? null,
+    });
+
+    return { ...data, id: id as DecisionId, createdAt, updatedAt };
+  }
+
+  async findById(id: DecisionId): Promise<Decision | null> {
+    const [row] = await this.db.select().from(decisionsTable).where(eq(decisionsTable.id, id));
+    return row ? rowToDecision(row) : null;
+  }
+
+  async findByProject(projectId: string): Promise<Decision[]> {
+    const rows = await this.db.select().from(decisionsTable).where(eq(decisionsTable.projectId, projectId));
+    return rows.map(rowToDecision);
+  }
+
+  async findBySystem(systemSlug: string): Promise<Decision[]> {
+    const rows = await this.db.select().from(decisionsTable);
+    return rows
+      .filter((r) => (r.affectedSystems as string[]).includes(systemSlug))
+      .map(rowToDecision);
+  }
+
+  async findByRequirement(requirementId: string): Promise<Decision[]> {
+    const rows = await this.db.select().from(decisionsTable);
+    return rows
+      .filter((r) => (r.relatedRequirements as string[]).includes(requirementId))
+      .map(rowToDecision);
+  }
+
+  async update(id: DecisionId, patch: Partial<Omit<Decision, "id" | "projectId" | "createdAt">>): Promise<Decision> {
+    const updatedAt = now();
+    await this.db.update(decisionsTable).set({ ...patch, updatedAt }).where(eq(decisionsTable.id, id));
+    const result = await this.findById(id);
+    if (!result) throw new Error(`Decision not found: ${id}`);
+    return result;
+  }
+
+  async supersede(id: DecisionId, newDecisionId: DecisionId, reason: string): Promise<Decision> {
+    return this.update(id, { status: "superseded", supersededBy: newDecisionId });
+  }
+
+  async revisions(id: DecisionId): Promise<DecisionRevision[]> {
+    const rows = await this.db
+      .select()
+      .from(decisionRevisionsTable)
+      .where(eq(decisionRevisionsTable.decisionId, id));
+    return rows.map((r) => ({
+      id: r.id,
+      decisionId: r.decisionId as DecisionId,
+      snapshot: r.snapshot as Decision,
+      changedBy: r.changedBy,
+      changeReason: r.changeReason,
+      createdAt: r.createdAt,
+    }));
+  }
+}

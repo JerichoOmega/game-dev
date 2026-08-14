@@ -1,0 +1,225 @@
+/**
+ * Concrete ProjectIntelligence service.
+ *
+ * Composes the underlying repositories to answer high-level queries about
+ * a project's state. Does NOT own data; it aggregates from repositories.
+ *
+ * This is a Phase 1 implementation: all analysis is graph-derived and
+ * deterministic. Phase 6 will add AI-assisted inference on top.
+ */
+
+import type {
+  ProjectIntelligence,
+  ProjectHealthSummary,
+  SystemSummary,
+  AgentContext,
+  ChangeImpactQuery,
+  ChangeImpactResult,
+  TimelineEntry,
+  AgentRun,
+  ApprovalRequest,
+  ProjectIntelligenceStore,
+  EntityRef,
+  RelationshipType,
+} from "@workspace/game-dev-core";
+import { now } from "@workspace/game-dev-core";
+
+export class ProjectIntelligenceService implements ProjectIntelligence {
+  constructor(private readonly store: ProjectIntelligenceStore) {}
+
+  async healthSummary(projectId: string): Promise<ProjectHealthSummary> {
+    const [reqs, decisions, tasks, approvals, agentRuns, evidence] = await Promise.all([
+      this.store.requirements.findByProject(projectId),
+      this.store.decisions.findByProject(projectId),
+      this.store.tasks.findByProject(projectId),
+      this.store.approvals.pendingForProject(projectId),
+      this.store.agents.agentsForProject(projectId).then(async (agents) => {
+        const runs = await Promise.all(
+          agents.map((a) => this.store.agents.runsForWorkOrder(a.id)),
+        );
+        return runs.flat();
+      }),
+      this.store.evidence.findByProject(projectId),
+    ]);
+
+    const active = reqs.filter((r) => r.status === "active");
+    const implemented = reqs.filter((r) => r.status === "implemented");
+    const verified = reqs.filter((r) => r.status === "verified");
+    const openTasks = tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
+    const blockedTasks = tasks.filter((t) => t.status === "blocked");
+    const activeRuns = agentRuns.filter((r) => r.status === "running" || r.status === "queued");
+
+    // Last activity from history
+    const timeline = await this.store.history.timeline(projectId, undefined, 1);
+    const lastActivityAt = timeline[0]?.occurredAt;
+
+    // Recent evidence (last 30 days)
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const recentEvidence = evidence.filter((e) => e.createdAt >= thirtyDaysAgo);
+
+    return {
+      projectId,
+      activeRequirements: active.length,
+      implementedRequirements: implemented.length,
+      verifiedRequirements: verified.length,
+      openDecisions: decisions.filter((d) => d.status === "proposed").length,
+      openTasks: openTasks.length,
+      blockedTasks: blockedTasks.length,
+      pendingApprovals: approvals.length,
+      activeAgentRuns: activeRuns.length,
+      recentEvidenceCount: recentEvidence.length,
+      lastActivityAt,
+    };
+  }
+
+  async systemSummaries(projectId: string): Promise<SystemSummary[]> {
+    const [reqs, tasks] = await Promise.all([
+      this.store.requirements.findByProject(projectId),
+      this.store.tasks.findByProject(projectId),
+    ]);
+
+    const systemMap = new Map<string, {
+      reqCount: number;
+      hasUnverified: boolean;
+    }>();
+
+    for (const req of reqs) {
+      if (req.status === "deprecated" || req.status === "rejected") continue;
+      for (const sys of req.affectedSystems) {
+        const entry = systemMap.get(sys) ?? { reqCount: 0, hasUnverified: false };
+        entry.reqCount++;
+        if (req.status !== "verified") entry.hasUnverified = true;
+        systemMap.set(sys, entry);
+      }
+    }
+
+    const results: SystemSummary[] = [];
+    for (const [slug, data] of systemMap.entries()) {
+      const [decisions, sysRefs] = await Promise.all([
+        this.store.decisions.findBySystem(slug),
+        Promise.resolve(tasks.filter(
+          (t) => t.targets.some((target: EntityRef) => target.id === slug),
+        )),
+      ]);
+
+      results.push({
+        slug,
+        displayName: slug.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
+        requirementCount: data.reqCount,
+        decisionCount: decisions.length,
+        openTaskCount: sysRefs.filter((t) => t.status !== "done" && t.status !== "cancelled").length,
+        hasUnverifiedRequirements: data.hasUnverified,
+      });
+    }
+
+    return results.sort((a, b) => b.requirementCount - a.requirementCount);
+  }
+
+  async buildAgentContext(projectId: string, workOrderId: string): Promise<AgentContext> {
+    const [project, workOrder] = await Promise.all([
+      this.store.projects.findById(projectId),
+      this.store.workOrders.findById(workOrderId),
+    ]);
+
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+    if (!workOrder) throw new Error(`WorkOrder not found: ${workOrderId}`);
+
+    const [reqs, decisions, activeOrders, pendingApprovals, timeline] = await Promise.all([
+      this.store.requirements.findByProject(projectId),
+      this.store.decisions.findByProject(projectId),
+      this.store.workOrders.findByProject(projectId, { status: "approved" }),
+      this.store.approvals.pendingForProject(projectId),
+      this.store.history.timeline(projectId, undefined, 20),
+    ]);
+
+    return {
+      project,
+      relevantRequirements: reqs.filter((r) => r.status === "active" || r.status === "implemented"),
+      relevantDecisions: decisions.filter((d) => d.status === "accepted"),
+      activeWorkOrders: activeOrders,
+      pendingApprovals,
+      recentActivity: timeline,
+      writeableEntities: workOrder.writeScope,
+    };
+  }
+
+  async analyzeChangeImpact(query: ChangeImpactQuery): Promise<ChangeImpactResult> {
+    // Phase 1: graph-derived only. No AI inference.
+    const graphResult = await this.store.graph.query({
+      origin: query.subject,
+      depth: 3,
+    });
+
+    type RelType = typeof graphResult.relationships[number];
+
+    const affectedEntities = graphResult.relationships.map((rel: RelType) => {
+      const isFromOrigin =
+        rel.from.id === query.subject.id && rel.from.kind === query.subject.kind;
+      const entity = isFromOrigin ? rel.to : rel.from;
+      return {
+        entity,
+        relationship: rel.type as RelationshipType,
+        riskDescription: describeRisk(rel.type as RelationshipType, entity),
+      };
+    });
+
+    // Deduplicate by entity
+    const seen = new Set<string>();
+    const unique = affectedEntities.filter(({ entity }) => {
+      const k = `${entity.kind}:${entity.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+
+    const overallRisk =
+      unique.length === 0 ? "low"
+      : unique.length < 3 ? "medium"
+      : "high";
+
+    return {
+      subject: query.subject,
+      proposedChange: query.proposedChange,
+      affectedEntities: unique,
+      overallRiskLevel: overallRisk as "low" | "medium" | "high" | "unknown",
+      recommendsManualReview: unique.length > 2,
+      analyzedAt: now(),
+    };
+  }
+
+  async timeline(projectId: string, since?: string, limit = 50): Promise<TimelineEntry[]> {
+    return this.store.history.timeline(projectId, since, limit);
+  }
+
+  async activeAgentRuns(projectId: string): Promise<AgentRun[]> {
+    const agents = await this.store.agents.agentsForProject(projectId);
+    const runArrays = await Promise.all(
+      agents.map((a) => this.store.agents.runsForWorkOrder(a.id)),
+    );
+    return runArrays.flat().filter((r) => r.status === "running" || r.status === "queued");
+  }
+
+  async pendingApprovals(projectId: string): Promise<ApprovalRequest[]> {
+    return this.store.approvals.pendingForProject(projectId);
+  }
+}
+
+function describeRisk(type: RelationshipType, entity: EntityRef): string {
+  const descriptions: Record<RelationshipType, string> = {
+    implements: `${entity.kind} ${entity.id} implements this entity — changes may break the implementation contract.`,
+    depends_on: `${entity.kind} ${entity.id} depends on this entity — changes may break the dependency.`,
+    affects: `This change directly affects ${entity.kind} ${entity.id}.`,
+    contradicts: `${entity.kind} ${entity.id} contradicts this entity — review for consistency.`,
+    references: `${entity.kind} ${entity.id} references this entity — documentation may need updating.`,
+    tested_by: `${entity.kind} ${entity.id} tests this entity — tests may need updating.`,
+    documented_by: `${entity.kind} ${entity.id} documents this entity — documentation will become stale.`,
+    generated_by: `${entity.kind} ${entity.id} was generated from this entity — regeneration may be needed.`,
+    approved_by: `${entity.kind} ${entity.id} approved this entity — approval scope should be reviewed.`,
+    changed_by: `${entity.kind} ${entity.id} previously changed this entity — history is relevant.`,
+    supersedes: `This entity supersedes ${entity.kind} ${entity.id} — the supersession chain is affected.`,
+    validates: `${entity.kind} ${entity.id} validates this entity — validation evidence may be invalidated.`,
+    blocked_by: `${entity.kind} ${entity.id} blocks this entity — unblocking may cascade.`,
+    part_of: `${entity.kind} ${entity.id} is part of a larger entity — the parent context is affected.`,
+  };
+  return descriptions[type] ?? `Related ${entity.kind}: ${entity.id}`;
+}
