@@ -35,6 +35,8 @@ export const workOrdersTable = pgTable("work_orders", {
   createdBy:       text("created_by").notNull(),
   createdAt:       timestamp("created_at", { mode: "string" }).notNull(),
   updatedAt:       timestamp("updated_at", { mode: "string" }).notNull(),
+  /** Phase 2: conversation that produced this work order, if any */
+  conversationId:  text("conversation_id"),
 });
 
 export type TaskRow = typeof tasksTable.$inferSelect;

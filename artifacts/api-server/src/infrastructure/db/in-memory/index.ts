@@ -18,20 +18,29 @@ import { InMemoryApprovalRepository } from "./approvals.js";
 import { InMemoryEvidenceRepository } from "./evidence.js";
 import { InMemoryHistoryRepository } from "./history.js";
 import { InMemoryGameBibleRepository } from "./game-bible.js";
+// Phase 2 repositories
+import { InMemoryGenesisSessionRepository } from "./genesis.js";
+import { InMemoryConversationRepository } from "./conversations.js";
+import { InMemoryWorkHandoffRepository } from "./handoffs.js";
 
 export function createInMemoryStore(): ProjectIntelligenceStore {
   return {
-    projects:     new InMemoryProjectRepository(),
-    requirements: new InMemoryRequirementRepository(),
-    decisions:    new InMemoryDecisionRepository(),
-    graph:        new InMemoryProjectGraphRepository(),
-    tasks:        new InMemoryTaskRepository(),
-    workOrders:   new InMemoryWorkOrderRepository(),
-    agents:       new InMemoryAgentRepository(),
-    approvals:    new InMemoryApprovalRepository(),
-    evidence:     new InMemoryEvidenceRepository(),
-    history:      new InMemoryHistoryRepository(),
-    gameBible:    new InMemoryGameBibleRepository(),
+    // Phase 1
+    projects:      new InMemoryProjectRepository(),
+    requirements:  new InMemoryRequirementRepository(),
+    decisions:     new InMemoryDecisionRepository(),
+    graph:         new InMemoryProjectGraphRepository(),
+    tasks:         new InMemoryTaskRepository(),
+    workOrders:    new InMemoryWorkOrderRepository(),
+    agents:        new InMemoryAgentRepository(),
+    approvals:     new InMemoryApprovalRepository(),
+    evidence:      new InMemoryEvidenceRepository(),
+    history:       new InMemoryHistoryRepository(),
+    gameBible:     new InMemoryGameBibleRepository(),
+    // Phase 2
+    genesis:       new InMemoryGenesisSessionRepository(),
+    conversations: new InMemoryConversationRepository(),
+    handoffs:      new InMemoryWorkHandoffRepository(),
   };
 }
 
@@ -45,3 +54,7 @@ export * from "./approvals.js";
 export * from "./evidence.js";
 export * from "./history.js";
 export * from "./game-bible.js";
+// Phase 2
+export * from "./genesis.js";
+export * from "./conversations.js";
+export * from "./handoffs.js";

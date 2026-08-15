@@ -11,18 +11,22 @@ export const permissionsTable = pgTable("permissions", {
 });
 
 export const approvalRequestsTable = pgTable("approval_requests", {
-  id:          text("id").primaryKey(),
-  projectId:   text("project_id").notNull().references(() => projectsTable.id, { onDelete: "cascade" }),
-  subjectId:   text("subject_id").notNull(),
-  subjectType: text("subject_type").notNull(),
-  title:       text("title").notNull(),
-  description: text("description").notNull(),
-  riskLevel:   text("risk_level").notNull(),
-  requestedBy: text("requested_by").notNull(),
-  status:      text("status").notNull(),
-  expiresAt:   timestamp("expires_at", { mode: "string" }),
-  createdAt:   timestamp("created_at", { mode: "string" }).notNull(),
-  updatedAt:   timestamp("updated_at", { mode: "string" }).notNull(),
+  id:             text("id").primaryKey(),
+  projectId:      text("project_id").notNull().references(() => projectsTable.id, { onDelete: "cascade" }),
+  subjectId:      text("subject_id").notNull(),
+  subjectType:    text("subject_type").notNull(),
+  title:          text("title").notNull(),
+  description:    text("description").notNull(),
+  riskLevel:      text("risk_level").notNull(),
+  requestedBy:    text("requested_by").notNull(),
+  status:         text("status").notNull(),
+  expiresAt:      timestamp("expires_at", { mode: "string" }),
+  createdAt:      timestamp("created_at", { mode: "string" }).notNull(),
+  updatedAt:      timestamp("updated_at", { mode: "string" }).notNull(),
+  /** Phase 2: conversation that triggered this approval request, if any */
+  conversationId: text("conversation_id"),
+  /** Phase 2: handoff that provides context for this request, if any */
+  handoffId:      text("handoff_id"),
 });
 
 export const approvalDecisionsTable = pgTable("approval_decisions", {

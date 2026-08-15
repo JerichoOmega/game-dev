@@ -19,6 +19,10 @@ import type { EntityRef, RelationshipType } from "../graph/index.js";
 import type { TimelineEntry } from "../history/index.js";
 import type { AgentRun } from "../agents/index.js";
 import type { ApprovalRequest } from "../approvals/index.js";
+import type {
+  HandoffContextSummary,
+  ConversationRestorationContext,
+} from "../conversations/index.js";
 
 // ---------------------------------------------------------------------------
 // Aggregated snapshots
@@ -89,6 +93,16 @@ export interface AgentContext {
   recentActivity: TimelineEntry[];
   /** Entities this agent is explicitly permitted to write */
   writeableEntities: EntityRef[];
+  // Phase 2 additions — optional; present when agent runs within a conversation
+  /** The conversation this context belongs to, if any */
+  conversationId?: string;
+  /**
+   * Narrative sections from a prior WorkHandoff, if this context was
+   * restored from a handoff.  Live PI data (requirements, decisions, etc.)
+   * is already reflected in the fields above — this carries only the
+   * compressed narrative and outstanding pending promotions.
+   */
+  handoffContext?: HandoffContextSummary;
 }
 
 // ---------------------------------------------------------------------------
@@ -110,8 +124,15 @@ export interface ProjectIntelligence {
   /**
    * Build the context package that should be supplied to an agent before
    * it processes a work order.
+   *
+   * Phase 2 extension: pass options.conversationId and/or options.handoffId
+   * to include conversation tracking and handoff restoration context.
    */
-  buildAgentContext(projectId: string, workOrderId: string): Promise<AgentContext>;
+  buildAgentContext(
+    projectId: string,
+    workOrderId: string,
+    options?: { conversationId?: string; handoffId?: string },
+  ): Promise<AgentContext>;
 
   /**
    * Graph-derived impact analysis for a proposed change.
@@ -134,4 +155,11 @@ export interface ProjectIntelligence {
    * All pending approval requests — the human's action queue.
    */
   pendingApprovals(projectId: string): Promise<ApprovalRequest[]>;
+
+  /**
+   * Build a live restoration context from a WorkHandoff.
+   * Live PI data is always fetched fresh — nothing is served from handoff
+   * copies.  Implemented in Track C (Phase 2).
+   */
+  buildRestorationContext(handoffId: string): Promise<ConversationRestorationContext>;
 }

@@ -31,7 +31,15 @@ export type ChangeCategory =
   | "test_added"
   | "evidence_added"
   | "document_updated"
-  | "project_setting_changed";
+  | "project_setting_changed"
+  // Phase 2 — Genesis
+  | "genesis_committed"
+  // Phase 2 — Context Continuity
+  | "conversation_started"
+  | "conversation_completed"
+  | "handoff_created"
+  | "handoff_consumed"
+  | "entity_promoted_from_conversation";
 
 export interface Change {
   readonly id: string;
