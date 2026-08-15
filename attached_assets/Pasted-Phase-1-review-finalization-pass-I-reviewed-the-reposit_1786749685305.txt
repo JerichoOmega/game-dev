@@ -1,0 +1,154 @@
+Phase 1 review/finalization pass.
+
+I reviewed the repository after your Phase 1 implementation.
+
+The architecture looks substantially correct, and I do NOT want a redesign.
+
+Before we declare Phase 1 complete, address the following verification gaps.
+
+1. DATABASE MIGRATIONS — REQUIRED
+
+I can see the complete Drizzle schema under:
+
+lib/db/src/schema/
+
+and drizzle.config.ts is configured for PostgreSQL.
+
+However, I do not see a committed Drizzle migration directory/output.
+
+Add a reproducible migration workflow for the Phase 1 schema.
+
+The repository must support:
+
+empty PostgreSQL database
+→ migration
+→ complete Phase 1 schema
+
+Do not manually create SQL if Drizzle's normal migration workflow is appropriate.
+
+Commit the generated migration files.
+
+2. REAL POSTGRESQL INTEGRATION TEST
+
+The current test suite has strong in-memory repository coverage.
+
+Add at least one real PostgreSQL integration validation path that proves:
+
+- migration applies successfully
+- project can be inserted
+- project can be read back
+- requirement can be persisted
+- decision can be persisted
+- relationship can be persisted and traversed
+- history can be persisted/retrieved
+- Game Bible state can be persisted
+
+If the environment does not currently provide a PostgreSQL database suitable for CI/testing, do NOT fake this.
+
+Instead:
+- document the exact missing environment requirement
+- add a clearly isolated integration test configuration
+- make the migration validation independently runnable
+
+3. VERIFY DRIZZLE REPOSITORIES
+
+Run the actual Drizzle-backed repository tests against PostgreSQL if the environment permits.
+
+Do not rely solely on the in-memory fallback.
+
+4. REVIEW JSON TYPE BOUNDARIES
+
+Review the JSONB fields such as:
+
+- agents.grantedScopes
+- decisions.approval
+- other domain-specific JSON fields
+
+Ensure database-specific types do not leak into game-dev-core.
+
+Prefer explicit infrastructure-layer mapping to domain types rather than broad unsafe casts.
+
+Do not redesign the domain model.
+
+5. GAME BIBLE
+
+Verify:
+
+Project Intelligence/domain state
+→ Game Bible projection
+→ persisted projection
+
+and:
+
+Project change
+→ Game Bible becomes stale
+
+and:
+
+regeneration
+→ projection becomes current again.
+
+6. CHANGE IMPACT
+
+Do NOT attempt to implement the future sophisticated Project Health/risk system.
+
+The current deterministic graph-derived impact implementation is acceptable for Phase 1.
+
+Just verify its existing behavior with tests.
+
+7. TESTING
+
+Run:
+
+- full Phase 0 + Phase 1 test suite
+- typecheck
+- build
+- lint if configured
+- migration generation
+- migration application/validation if PostgreSQL is available
+
+Report exact results.
+
+8. DO NOT START FUTURE PHASES
+
+Do NOT implement:
+
+- Context Continuity / Work Handoffs
+- Creative Director UI
+- Idea Lab
+- Prototype Lab
+- Atlas
+- native 3D
+- Runtime Intelligence
+- autonomous agents
+
+Those remain future work.
+
+9. FINAL EXIT DECISION
+
+At the end, explicitly state one of:
+
+PHASE 1 COMPLETE
+
+or
+
+PHASE 1 NOT COMPLETE
+
+If not complete, identify the exact remaining blocker.
+
+The Phase 1 exit criterion remains:
+
+"A project can be persisted, queried, changed, traced, and regenerated without loose documents becoming the source of truth."
+
+Also provide:
+
+- files changed
+- migrations created
+- database validation result
+- test result
+- typecheck result
+- build result
+- lint result
+- commits
+- remaining limitations
+- recommendation for the next phase

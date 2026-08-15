@@ -1,0 +1,205 @@
+Phase 1 is approved and complete.
+
+Do NOT start implementing Phase 2 yet.
+
+Before we begin Phase 2, I want a Phase 2 architecture/design pass based on the completed Phase 1 repository.
+
+Phase 2 will center around THREE tightly connected capabilities:
+
+1. PROJECT GENESIS
+2. CONTEXT CONTINUITY / WORK HANDOFFS
+3. CREATIVE DIRECTOR STUDIO
+
+Do not implement these yet. Design them against the actual Phase 1 code that now exists.
+
+## 1. PROJECT GENESIS
+
+Project Genesis is the front door for creating a new game.
+
+The user should NOT be dropped into a blank project or forced through a generic questionnaire.
+
+Game Dev should:
+
+- Understand what kind of game the user is trying to make.
+- Classify the game type from the user's description when possible.
+- Adapt its questions based on the game type.
+- Ask only questions that are useful at that stage.
+- Distinguish required information from recommended information.
+- Allow the user to say "I don't know yet."
+- Dynamically ask follow-up questions when an answer creates an important ambiguity.
+- Avoid making the process feel like filling out a giant form.
+- Know when it has enough information to begin.
+- Produce an initial project understanding before creating the project.
+
+The resulting information should become REAL Project Intelligence.
+
+For example:
+
+- Requirements → Requirement entities
+- Design/technical decisions → Decision entities
+- Initial systems → appropriate project relationships
+- Unknowns → tracked open questions/tasks where appropriate
+- Initial milestone → task/work-order planning
+- Game concept → project-level information
+
+Project Genesis should ultimately produce:
+
+- Core fantasy
+- Player promise
+- Core gameplay loop
+- Genre/game type
+- Platform
+- Audience
+- Perspective
+- Major mechanics
+- Major systems
+- Initial art direction
+- Technical direction
+- Known requirements
+- Known decisions
+- Open questions
+- Recommended first milestone
+
+The user should review the generated understanding before consequential project state is committed.
+
+Do NOT assume every answer becomes a permanent decision automatically.
+
+## 2. CONTEXT CONTINUITY / WORK HANDOFFS
+
+We previously discussed the problem of long AI development conversations reaching context limits.
+
+Do NOT build this as simple chat summarization.
+
+Design a persistent context-continuity system that preserves THE WORK.
+
+When a conversation becomes large, the system should be able to produce a structured Work Handoff containing things such as:
+
+- Current objective
+- Work completed
+- Work remaining
+- Requirements discussed
+- Decisions made
+- Tasks created/completed
+- Files/artifacts touched
+- Changes made
+- Tests and results
+- Errors/blockers
+- Open questions
+- Constraints
+- Important contextual information
+- Recommended next action
+- Relevant Project Intelligence references
+
+Critical architectural rule:
+
+Conversation summaries are NOT the source of truth.
+
+Project Intelligence remains the source of truth.
+
+If a conversation establishes a real project decision, requirement, evidence item, etc., the system should be able to promote/reference that information in Project Intelligence rather than leaving it trapped inside a conversation summary.
+
+Design for:
+
+- Context-window threshold detection
+- Structured context compression
+- Work Handoff creation
+- Context restoration
+- Conversation lineage
+- Agent-to-agent handoffs
+- Resuming work in a fresh context
+- Relevant-project-context retrieval
+
+The system should eventually allow:
+
+Designer → Handoff → Architect → Handoff → Developer → Handoff → QA
+
+without requiring the entire previous conversation to be passed to every agent.
+
+## 3. CREATIVE DIRECTOR STUDIO
+
+Design the Phase 2 application around the user as Creative Director.
+
+The workspace should eventually provide:
+
+- Project dashboard
+- Current milestone
+- Current work
+- Agent activity
+- Approval queue
+- Risks
+- Project Intelligence
+- Project history
+- Impact previews
+- Natural-language command center
+- Context-aware conversations
+- Relevant project context automatically supplied to agents
+
+The user should not have to understand the underlying AI providers, model selection, database, agent infrastructure, or orchestration system.
+
+The Creative Director should communicate intent.
+
+Game Dev handles the underlying coordination.
+
+## IMPORTANT ARCHITECTURAL REQUIREMENTS
+
+Use the actual Phase 1 implementation as the foundation.
+
+Do NOT redesign Project Intelligence.
+
+Do NOT create a second source-of-truth system.
+
+Do NOT put important project state only inside conversations.
+
+Do NOT tightly couple conversations to a specific AI provider.
+
+Do NOT make the system dependent on a specific model's context-window size.
+
+Do NOT implement a giant fixed questionnaire for Project Genesis.
+
+Do NOT build the UI before the domain/application architecture is understood.
+
+Preserve:
+
+CORE DOMAIN
+→ REPOSITORY INTERFACES
+→ INFRASTRUCTURE
+→ API
+→ APPLICATION/UI
+
+Project Intelligence remains underneath everything.
+
+## DESIGN DELIVERABLE
+
+Before writing implementation code, inspect the completed Phase 1 repository and produce a design proposal covering:
+
+1. New domain entities/types required
+2. Changes, if any, required to existing domain interfaces
+3. Persistence/schema additions
+4. Repository interfaces
+5. Application/service layer
+6. API endpoints
+7. Agent interaction model
+8. Conversation/context model
+9. Work Handoff model
+10. Project Genesis flow
+11. Creative Director Studio information architecture
+12. Approval/governance interactions
+13. How Project Genesis writes to Project Intelligence
+14. How Context Continuity retrieves Project Intelligence
+15. How agent handoffs work
+16. How context compression avoids losing important project information
+17. Testing strategy
+18. Migration implications
+19. What belongs in Phase 2 versus later phases
+
+## VERY IMPORTANT
+
+Do NOT start implementing after producing the design.
+
+Stop after the design proposal and wait for approval.
+
+The purpose of this task is to establish the architecture for Phase 2 before we commit code.
+
+The design should also identify any parts of the existing Phase 1 architecture that would make these capabilities difficult to implement.
+
+If you find an architectural conflict, explain it rather than silently working around it.

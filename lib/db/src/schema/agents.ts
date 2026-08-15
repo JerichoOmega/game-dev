@@ -14,18 +14,20 @@ export const agentsTable = pgTable("agents", {
 });
 
 export const agentRunsTable = pgTable("agent_runs", {
-  id:          text("id").primaryKey(),
-  projectId:   text("project_id").notNull().references(() => projectsTable.id, { onDelete: "cascade" }),
-  agentId:     text("agent_id").notNull().references(() => agentsTable.id, { onDelete: "cascade" }),
-  workOrderId: text("work_order_id").notNull(),
-  status:      text("status").notNull(),
-  startedAt:   timestamp("started_at", { mode: "string" }),
-  completedAt: timestamp("completed_at", { mode: "string" }),
-  output:      jsonb("output"),
-  error:       text("error"),
-  tokenUsage:  integer("token_usage"),
-  createdAt:   timestamp("created_at", { mode: "string" }).notNull(),
-  updatedAt:   timestamp("updated_at", { mode: "string" }).notNull(),
+  id:             text("id").primaryKey(),
+  projectId:      text("project_id").notNull().references(() => projectsTable.id, { onDelete: "cascade" }),
+  agentId:        text("agent_id").notNull().references(() => agentsTable.id, { onDelete: "cascade" }),
+  workOrderId:    text("work_order_id").notNull(),
+  status:         text("status").notNull(),
+  startedAt:      timestamp("started_at", { mode: "string" }),
+  completedAt:    timestamp("completed_at", { mode: "string" }),
+  output:         jsonb("output"),
+  error:          text("error"),
+  tokenUsage:     integer("token_usage"),
+  createdAt:      timestamp("created_at", { mode: "string" }).notNull(),
+  updatedAt:      timestamp("updated_at", { mode: "string" }).notNull(),
+  /** Phase 2: conversation this run belongs to, if any */
+  conversationId: text("conversation_id"),
 });
 
 export const reviewsTable = pgTable("reviews", {

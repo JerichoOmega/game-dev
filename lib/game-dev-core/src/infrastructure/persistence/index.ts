@@ -19,6 +19,8 @@ import type { ApprovalRepository } from "../../core/approvals/index.js";
 import type { EvidenceRepository } from "../../core/evidence/index.js";
 import type { HistoryRepository } from "../../core/history/index.js";
 import type { GameBibleRepository } from "../../core/game-bible/index.js";
+import type { GenesisSessionRepository } from "../../core/genesis/index.js";
+import type { ConversationRepository, WorkHandoffRepository } from "../../core/conversations/index.js";
 
 /**
  * The full persistence contract for Project Intelligence.
@@ -27,6 +29,7 @@ import type { GameBibleRepository } from "../../core/game-bible/index.js";
  * a real database.  An in-memory implementation is used for tests.
  */
 export interface ProjectIntelligenceStore {
+  // Phase 1 repositories (11)
   readonly projects: ProjectRepository;
   readonly requirements: RequirementRepository;
   readonly decisions: DecisionRepository;
@@ -38,6 +41,10 @@ export interface ProjectIntelligenceStore {
   readonly evidence: EvidenceRepository;
   readonly history: HistoryRepository;
   readonly gameBible: GameBibleRepository;
+  // Phase 2 repositories (3)
+  readonly genesis: GenesisSessionRepository;
+  readonly conversations: ConversationRepository;
+  readonly handoffs: WorkHandoffRepository;
 }
 
 // ---------------------------------------------------------------------------

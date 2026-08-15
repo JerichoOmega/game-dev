@@ -20,19 +20,28 @@ import { DrizzleApprovalRepository } from "./repositories/approvals.js";
 import { DrizzleEvidenceRepository } from "./repositories/evidence.js";
 import { DrizzleHistoryRepository } from "./repositories/history.js";
 import { DrizzleGameBibleRepository } from "./repositories/game-bible.js";
+// Phase 2 stubs — full implementations in Track B/C
+import { DrizzleGenesisSessionRepository } from "./repositories/genesis.js";
+import { DrizzleConversationRepository } from "./repositories/conversations.js";
+import { DrizzleWorkHandoffRepository } from "./repositories/handoffs.js";
 
 export function createDrizzleStore(): ProjectIntelligenceStore {
   return {
-    projects:     new DrizzleProjectRepository(db),
-    requirements: new DrizzleRequirementRepository(db),
-    decisions:    new DrizzleDecisionRepository(db),
-    graph:        new DrizzleProjectGraphRepository(db),
-    tasks:        new DrizzleTaskRepository(db),
-    workOrders:   new DrizzleWorkOrderRepository(db),
-    agents:       new DrizzleAgentRepository(db),
-    approvals:    new DrizzleApprovalRepository(db),
-    evidence:     new DrizzleEvidenceRepository(db),
-    history:      new DrizzleHistoryRepository(db),
-    gameBible:    new DrizzleGameBibleRepository(db),
+    // Phase 1
+    projects:      new DrizzleProjectRepository(db),
+    requirements:  new DrizzleRequirementRepository(db),
+    decisions:     new DrizzleDecisionRepository(db),
+    graph:         new DrizzleProjectGraphRepository(db),
+    tasks:         new DrizzleTaskRepository(db),
+    workOrders:    new DrizzleWorkOrderRepository(db),
+    agents:        new DrizzleAgentRepository(db),
+    approvals:     new DrizzleApprovalRepository(db),
+    evidence:      new DrizzleEvidenceRepository(db),
+    history:       new DrizzleHistoryRepository(db),
+    gameBible:     new DrizzleGameBibleRepository(db),
+    // Phase 2 stubs
+    genesis:       new DrizzleGenesisSessionRepository(),
+    conversations: new DrizzleConversationRepository(),
+    handoffs:      new DrizzleWorkHandoffRepository(),
   };
 }

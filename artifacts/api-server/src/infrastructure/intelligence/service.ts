@@ -21,6 +21,7 @@ import type {
   ProjectIntelligenceStore,
   EntityRef,
   RelationshipType,
+  ConversationRestorationContext,
 } from "@workspace/game-dev-core";
 import { now } from "@workspace/game-dev-core";
 
@@ -115,7 +116,11 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
     return results.sort((a, b) => b.requirementCount - a.requirementCount);
   }
 
-  async buildAgentContext(projectId: string, workOrderId: string): Promise<AgentContext> {
+  async buildAgentContext(
+    projectId: string,
+    workOrderId: string,
+    options?: { conversationId?: string; handoffId?: string },
+  ): Promise<AgentContext> {
     const [project, workOrder] = await Promise.all([
       this.store.projects.findById(projectId),
       this.store.workOrders.findById(workOrderId),
@@ -140,7 +145,21 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
       pendingApprovals,
       recentActivity: timeline,
       writeableEntities: workOrder.writeScope,
+      // Phase 2 fields — populated when conversation/handoff context is present
+      ...(options?.conversationId ? { conversationId: options.conversationId } : {}),
+      // handoffContext populated by ContextContinuityService in Track C
     };
+  }
+
+  /**
+   * Build a live restoration context from a WorkHandoff.
+   * Full implementation in Track C (ContextContinuityService).
+   * This stub satisfies the ProjectIntelligence interface contract.
+   */
+  async buildRestorationContext(_handoffId: string): Promise<ConversationRestorationContext> {
+    throw new Error(
+      "buildRestorationContext — implemented in Track C (Phase 2 ContextContinuityService)",
+    );
   }
 
   async analyzeChangeImpact(query: ChangeImpactQuery): Promise<ChangeImpactResult> {

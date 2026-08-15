@@ -26,6 +26,10 @@ export * from "./core/evidence/index.js";
 export * from "./core/history/index.js";
 export * from "./core/intelligence/index.js";
 export * from "./core/game-bible/index.js";
+// Phase 2 domain models
+export * from "./core/genesis/index.js";
+export * from "./core/conversations/index.js";
+export * from "./core/director/index.js";
 
 // Infrastructure utilities
 export * from "./infrastructure/persistence/index.js";
