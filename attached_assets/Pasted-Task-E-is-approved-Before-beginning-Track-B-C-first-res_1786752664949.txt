@@ -1,0 +1,184 @@
+Task E is approved.
+
+Before beginning Track B/C, first resolve the GitHub push issue.
+
+Push commit 25a79a9 to the canonical GitHub repository:
+JerichoOmega/game-dev
+on the main branch.
+
+Verify the commit is visible on the canonical GitHub remote, not only gitsafe-backup.
+
+Once that is confirmed, begin Track B — Project Genesis AND Track C — Context Continuity.
+
+Both tracks are approved.
+
+## Track B — Project Genesis
+
+Implement the approved architecture:
+
+- In-memory Genesis repository
+- Drizzle Genesis repository
+- Adaptive deterministic question bank
+- Genre/classification system
+- GenesisService
+- GenesisWriter
+- Draft editing
+- Explicit engine selection
+- Genesis API routes
+- Genesis unit/integration/API tests
+- Transactional commit into Project Intelligence
+- Game Bible generation
+- Governance handling for Genesis-created decisions
+
+Project Genesis must feel like an intelligent game-design kickoff, not a static questionnaire.
+
+Required behavior:
+
+User describes the game
+→ classify game
+→ ask relevant questions
+→ dynamically deepen based on answers
+→ determine when enough information is known
+→ synthesize understanding
+→ user reviews/edits
+→ user explicitly commits
+→ Project Intelligence is created
+→ user enters Creative Director Studio
+
+Do not require the user to know the correct genre terminology.
+
+"I don't know yet" must be a valid answer where appropriate.
+
+## Track C — Context Continuity
+
+Implement the approved automatic context-continuity architecture:
+
+- In-memory Conversation repository
+- Drizzle Conversation repository
+- In-memory WorkHandoff repository
+- Drizzle WorkHandoff repository
+- ConversationCompactor abstraction
+- NullCompactor fallback
+- ContextContinuityService
+- Automatic warning threshold
+- Automatic compaction threshold
+- Automatic WorkHandoff creation
+- Project Intelligence promotion
+- PendingPromotion handling
+- Governance integration
+- Live PI restoration
+- Conversation lineage
+- Handoff consumption
+- Conversation history
+- API routes
+- Unit/integration/API tests
+
+CRITICAL:
+
+Automatic compaction must work like:
+
+conversation approaches threshold
+→ compactor receives relevant conversation + live PI context
+→ important permanent knowledge is identified
+→ PI-worthy knowledge is promoted/proposed
+→ approved/immediate PI entities are referenced by ID
+→ pending promotions remain explicitly pending
+→ WorkHandoff is generated
+→ conversation is handed off
+→ next conversation can restore live PI state
+
+Do NOT implement this as merely "save a summary."
+
+Project Intelligence remains the source of truth.
+
+The transcript itself must not become the project's permanent memory.
+
+## Pending promotion guardrail
+
+Preserve the distinction between:
+
+preservedEntityIds
+and
+pendingPromotions
+
+preservedEntityIds may ONLY contain entities that actually exist in Project Intelligence.
+
+Pending yellow/red promotions must remain pending until governance approval.
+
+## Engine governance
+
+Do not hard-code engine selection as permanently RED risk.
+
+Use the existing governance/risk model.
+
+## Important scope restriction
+
+Do NOT build the Creative Director web UI yet.
+
+Do NOT build the final Command Center yet.
+
+Do NOT implement Atlas, Tripo-like generation, engine adapters, AI asset generation, runtime AI, or later roadmap phases.
+
+Track B and Track C only.
+
+## Testing requirements
+
+Run:
+
+- full existing test suite
+- Genesis unit tests
+- Genesis PostgreSQL integration tests
+- Genesis API tests
+- Context Continuity unit tests
+- Context Continuity PostgreSQL integration tests
+- Context Continuity API tests
+- typecheck
+- build
+- lint if configured
+
+The automatic compaction tests MUST prove:
+
+1. threshold warning occurs at the configured warning threshold
+2. automatic compaction occurs at the configured compaction threshold
+3. successful compaction creates a WorkHandoff
+4. conversation transitions to handed_off
+5. preservedEntityIds only contains real PI entities
+6. pendingPromotions remain separate
+7. failed compaction does not destroy the conversation
+8. restoration fetches current PI state rather than stale handoff copies
+9. conversation lineage survives handoff
+10. handoff consumption links the new conversation correctly
+
+For Genesis, tests MUST prove:
+
+1. classification works
+2. questions adapt to classification
+3. follow-up questions work
+4. required questions block commit
+5. "undecided" engine selection works
+6. draft requirements can be edited
+7. draft decisions can be edited
+8. user edits survive into commit
+9. Genesis commit creates actual PI entities
+10. Genesis commit records history
+11. Genesis commit generates the Game Bible
+12. failed commit does not mark Genesis as committed
+
+Do not report success based only on TypeScript compilation.
+
+At completion, report:
+
+- exact files changed
+- exact migrations generated
+- full test counts
+- PostgreSQL integration results
+- typecheck
+- build
+- lint
+- GitHub commit hash
+- confirmation that the canonical GitHub repository contains the completed work
+- any remaining limitations
+
+Then STOP.
+
+Do not begin Track D / Creative Director UI until I explicitly approve it.

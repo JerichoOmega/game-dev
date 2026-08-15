@@ -10,8 +10,8 @@ import { generateId, now } from "@workspace/game-dev-core";
 import { MemStore } from "./mem-store.js";
 
 export class InMemoryGenesisSessionRepository implements GenesisSessionRepository {
-  private store   = new MemStore<GenesisSession>();
-  private answers: GenesisAnswer[] = [];
+  private sessions = new MemStore<GenesisSession>();
+  private answers: (GenesisAnswer & { id: string })[] = [];
 
   async create(
     data: Omit<GenesisSession, "id" | "createdAt" | "updatedAt">,
@@ -22,15 +22,15 @@ export class InMemoryGenesisSessionRepository implements GenesisSessionRepositor
       createdAt: now(),
       updatedAt: now(),
     };
-    return this.store.add(session);
+    return this.sessions.add(session);
   }
 
   async findById(id: string): Promise<GenesisSession | null> {
-    return this.store.get(id);
+    return this.sessions.get(id);
   }
 
   async findActive(): Promise<GenesisSession[]> {
-    return this.store.filter(
+    return this.sessions.filter(
       (s) => s.status !== "committed" && s.status !== "abandoned",
     );
   }
@@ -39,20 +39,20 @@ export class InMemoryGenesisSessionRepository implements GenesisSessionRepositor
     sessionId: string,
     answerData: Omit<GenesisAnswer, "id">,
   ): Promise<GenesisSession> {
-    const session = this.store.get(sessionId);
+    const session = this.sessions.get(sessionId);
     if (!session) throw new Error(`GenesisSession not found: ${sessionId}`);
     const answer: GenesisAnswer = { ...answerData, id: generateId("gans") };
     this.answers.push(answer);
-    return this.store.set(sessionId, { ...session, updatedAt: now() });
+    return this.sessions.set(sessionId, { ...session, updatedAt: now() });
   }
 
   async updateClassification(
     sessionId: string,
     classification: GameTypeClassification,
   ): Promise<GenesisSession> {
-    const session = this.store.get(sessionId);
+    const session = this.sessions.get(sessionId);
     if (!session) throw new Error(`GenesisSession not found: ${sessionId}`);
-    return this.store.set(sessionId, {
+    return this.sessions.set(sessionId, {
       ...session,
       gameTypeClassification: classification,
       updatedAt: now(),
@@ -63,9 +63,9 @@ export class InMemoryGenesisSessionRepository implements GenesisSessionRepositor
     sessionId: string,
     understanding: GenesisUnderstanding,
   ): Promise<GenesisSession> {
-    const session = this.store.get(sessionId);
+    const session = this.sessions.get(sessionId);
     if (!session) throw new Error(`GenesisSession not found: ${sessionId}`);
-    return this.store.set(sessionId, {
+    return this.sessions.set(sessionId, {
       ...session,
       understanding,
       updatedAt: now(),
@@ -77,9 +77,9 @@ export class InMemoryGenesisSessionRepository implements GenesisSessionRepositor
     status: GenesisSessionStatus,
     projectId?: string,
   ): Promise<GenesisSession> {
-    const session = this.store.get(sessionId);
+    const session = this.sessions.get(sessionId);
     if (!session) throw new Error(`GenesisSession not found: ${sessionId}`);
-    return this.store.set(sessionId, {
+    return this.sessions.set(sessionId, {
       ...session,
       status,
       ...(projectId !== undefined ? { projectId } : {}),

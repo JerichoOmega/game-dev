@@ -40,8 +40,8 @@ export function createDrizzleStore(): ProjectIntelligenceStore {
     history:       new DrizzleHistoryRepository(db),
     gameBible:     new DrizzleGameBibleRepository(db),
     // Phase 2 stubs
-    genesis:       new DrizzleGenesisSessionRepository(),
-    conversations: new DrizzleConversationRepository(),
-    handoffs:      new DrizzleWorkHandoffRepository(),
+    genesis:       new DrizzleGenesisSessionRepository(db),
+    conversations: new DrizzleConversationRepository(db),
+    handoffs:      new DrizzleWorkHandoffRepository(db),
   };
 }
