@@ -1,2 +1,3 @@
 - [Phase 1 infrastructure](phase1-infra.md) — store factory pattern, Drizzle repos, in-memory repos, ID generation rules
 - [Phase 1 test setup](phase1-tests.md) — Vitest config, test isolation rules, singleFork requirement
+- [Phase 2 Track B+C](phase2-track-bc.md) — Genesis + Context Continuity: question IDs, domain type gotchas, ReplitConnectors SDK, route patterns
