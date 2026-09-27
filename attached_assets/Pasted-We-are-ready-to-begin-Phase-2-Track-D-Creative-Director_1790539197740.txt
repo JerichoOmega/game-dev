@@ -1,0 +1,310 @@
+We are ready to begin Phase 2 — Track D: Creative Director UI.
+
+Tracks B and C are COMPLETE and must be treated as the existing foundation.
+
+Current verified state:
+
+* Typecheck: 0 errors
+* Tests: 128 passing, 24 skipped
+* Latest commit: b6d81b020e439f3e8d685d45600137167477bed5
+* Track B: Project Genesis complete
+* Track C: Context Continuity complete
+
+Do NOT rebuild, replace, or duplicate the existing Genesis, Project Intelligence, Conversation, Handoff, governance, or repository systems.
+
+Track D objective
+
+Build the first usable Creative Director command center on top of the existing backend.
+
+The Creative Director is the primary human interface to Project Intelligence.
+
+The underlying architecture may be sophisticated, but the developer experience should be simple.
+
+The UI should answer five questions immediately:
+
+1. What am I building?
+2. Where am I in development?
+3. What needs my attention?
+4. What is Game Dev doing in the background?
+5. Where did I leave off?
+
+The Creative Director should feel like a studio command center, not an administrative dashboard.
+
+⸻
+
+Track D scope
+
+Implement Track D in the following order.
+
+D1 — Application Shell
+
+Create the foundational application shell:
+
+* Project selector/context
+* Primary navigation
+* Creative Director home
+* Consistent layout and component structure
+* Responsive desktop-first experience
+* Clear distinction between project-level information and active work
+
+Do not over-design this yet. Prioritize information hierarchy and usability.
+
+⸻
+
+D2 — Project Overview
+
+Expose the existing Project Intelligence through the UI.
+
+Show:
+
+* Project name
+* Genre/type
+* Player promise
+* Core loop
+* Current development phase
+* Current milestone
+* Project roadmap
+* Active tasks
+* Blockers
+* Project health
+* Recent changes
+* Important decisions
+
+Use the existing backend/domain models wherever possible.
+
+Do not create duplicate frontend-only sources of truth.
+
+⸻
+
+D3 — Work Queue
+
+Create a unified view of work requiring attention.
+
+Include:
+
+Human attention
+
+* Yellow approval requests
+* Red approval requests
+* Unresolved decisions
+* Blocked tasks
+* Important warnings
+
+AI/background work
+
+* Active work
+* Queued work
+* Completed work
+* Failed/interrupted work
+* Work awaiting approval
+
+The UI should make it immediately obvious what the developer needs to do versus what Game Dev is doing.
+
+⸻
+
+D4 — Project Memory
+
+Expose Project Intelligence in a developer-friendly way.
+
+Provide access to:
+
+* Requirements
+* Decisions
+* Systems
+* Features
+* Tasks
+* Changes
+* Documents
+* Game Bible
+* Relevant relationships/dependencies
+
+Where appropriate, show relationships between entities rather than presenting everything as isolated lists.
+
+The Project Graph should eventually allow a developer to understand:
+
+“If I change this, what else does it affect?”
+
+Do not build an elaborate graph visualization unless the existing architecture makes it trivial. Information usefulness is more important than visual complexity.
+
+⸻
+
+D5 — Context Continuity
+
+Use the Track C implementation.
+
+The Creative Director must make it easy to resume a project.
+
+When returning to a project, surface:
+
+* Last activity
+* Last conversation
+* Current project state
+* Recently touched entities
+* Work completed since the last session
+* Pending decisions/approvals
+* Current blockers
+* Recommended next action
+
+The goal is to create the feeling:
+
+“Game Dev remembers where I was and helps me continue.”
+
+Critically:
+
+Use the existing live restoration behavior.
+
+buildRestorationContext() must remain the source of truth for restoration.
+
+Do NOT create a second frontend memory system or cache that can become stale.
+
+⸻
+
+D6 — Genesis UI
+
+Expose the completed Track B Project Genesis workflow through the UI.
+
+The developer should be able to:
+
+1. Start a project
+2. Answer the Genesis questions
+3. See the game’s classification
+4. Review the resulting project understanding
+5. Review generated requirements/decisions/tasks
+6. Review governance/approval requirements
+7. Commit the Genesis result
+8. Enter the Creative Director workspace
+
+Genesis should feel conversational rather than like filling out a giant form.
+
+Use the existing Genesis REST API and domain logic.
+
+Do not duplicate Genesis classification or writing logic in the frontend.
+
+⸻
+
+D7 — Creative Director Loop
+
+Once D1–D6 are working, add the first layer of Creative Director intelligence.
+
+The UI should be capable of surfacing:
+
+* Recommended next action
+* Scope warnings
+* Important dependencies
+* Decisions requiring attention
+* Change-impact information when available
+* Project risks
+* Current development priorities
+
+These recommendations should be grounded in the existing Project Intelligence.
+
+Do not build an autonomous AI system yet.
+
+The Creative Director is advisory at this stage.
+
+The human remains the final decision-maker.
+
+⸻
+
+Critical product principle
+
+The Creative Director should NOT become another generic project-management dashboard.
+
+The experience should communicate:
+
+What am I building?
+
+Where am I?
+
+What’s happening?
+
+What needs me?
+
+What should I do next?
+
+A developer should be able to open a project after being away for months and rapidly understand its current state without manually reconstructing the project’s history.
+
+This is the beginning of Game Dev’s core product promise:
+
+Project Continuity.
+
+⸻
+
+Important architectural constraints
+
+1. Existing Track B and Track C backend functionality is authoritative.
+2. Do not rewrite completed backend functionality simply to make the UI easier.
+3. Do not introduce duplicate sources of truth.
+4. Do not silently alter governance behavior.
+5. Do not weaken the distinction between confirmed Project Intelligence entities and pending promotions.
+6. Do not use stale conversation/handoff copies as current project state.
+7. Do not introduce autonomous AI decision-making.
+8. Do not add social media, publishing, marketplace, mocap, asset generation, or other later-roadmap features.
+9. Do not build every possible genre-specific workspace yet.
+10. Keep the implementation extensible for later phases.
+
+⸻
+
+Testing / acceptance criteria
+
+Do not consider Track D complete merely because the screens render.
+
+The following end-to-end flow must work:
+
+New Project
+→ Genesis
+→ Review
+→ Commit
+→ Project Intelligence created
+→ Creative Director workspace
+→ Work/approval state visible
+→ Conversation started
+→ Project state changes
+→ User leaves
+→ User returns
+→ Live restoration
+→ Current state displayed
+→ Recommended next action
+
+Verify:
+
+* TypeScript remains clean
+* Existing 128 passing tests continue passing
+* New UI tests are added
+* Existing Track B/C behavior remains intact
+* No duplicate state systems are introduced
+* Governance states are represented correctly
+* Empty/loading/error states are handled
+* A project with no activity yet still produces a useful Creative Director screen
+
+Before implementing, inspect the existing repository structure and current frontend/API architecture. Reuse existing components, patterns, routes, types, and conventions wherever appropriate.
+
+If something required for Track D does not yet exist, identify the smallest necessary addition rather than redesigning the architecture.
+
+Implementation process
+
+Work incrementally.
+
+First inspect the existing codebase and produce a concise implementation assessment identifying:
+
+* Existing frontend structure
+* Existing API/client structure
+* Which Track B/C endpoints can be consumed directly
+* What UI infrastructure already exists
+* Any missing pieces required for D1
+
+Then implement D1 first.
+
+After D1 is working and tested, proceed through D2/D3/etc. rather than attempting the entire track as one giant change.
+
+At the end, provide:
+
+* Files created/modified
+* Features completed
+* Tests added/run
+* Typecheck result
+* Any architectural decisions
+* Any blockers or deferred work
+* Recommended next step
+
+Do not expand scope without identifying the reason and impact first.

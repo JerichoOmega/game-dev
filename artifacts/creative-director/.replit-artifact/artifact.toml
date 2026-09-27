@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Creative Director"
+description = "A studio command center for Game Dev that helps independent game developers understand what they are building, what is happening, what needs attention, and where to continue work."
+version = "1.0.0"
+id = "artifacts/creative-director"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21796
+
+[services.development]
+run = "pnpm --filter @workspace/creative-director run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/creative-director", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/creative-director/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21796"
+BASE_PATH = "/"
