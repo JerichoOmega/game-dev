@@ -23,12 +23,99 @@ export interface Project {
 
 export interface ProjectHealth {
   projectId?: string;
-  health?: string;
-  score?: number;
-  summary?: string;
-  blockers?: number;
-  activeTasks?: number;
+  activeRequirements?: number;
+  implementedRequirements?: number;
+  verifiedRequirements?: number;
+  openDecisions?: number;
+  openTasks?: number;
+  blockedTasks?: number;
   pendingApprovals?: number;
+  activeAgentRuns?: number;
+  recentEvidenceCount?: number;
+  lastActivityAt?: string;
+  [key: string]: unknown;
+ }
+
+export interface EntityRef {
+  kind: string;
+  id: string;
+  label?: string;
+  [key: string]: unknown;
+ }
+
+export interface Task {
+  id: string;
+  projectId: string;
+  title: string;
+  description: string;
+  type: string;
+  status: string;
+  priority: string;
+  targets: EntityRef[];
+  blockedBy: string[];
+  assignee?: string;
+  estimatedHours?: number;
+  actualHours?: number;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+  [key: string]: unknown;
+ }
+
+export interface Decision {
+  id: string;
+  projectId: string;
+  title: string;
+  context: string;
+  rationale: string;
+  alternatives?: string[];
+  consequences?: string;
+  category: string;
+  status: string;
+  riskLevel: string;
+  source: string;
+  affectedSystems: string[];
+  relatedRequirements: string[];
+  supersedes: string[];
+  createdAt: string;
+  updatedAt: string;
+  [key: string]: unknown;
+ }
+
+export interface TimelineEntry {
+  type: string;
+  id: string;
+  summary: string;
+  actor: string;
+  occurredAt: string;
+  entityKind?: string;
+  entityId?: string;
+  [key: string]: unknown;
+ }
+
+export type ProjectOverviewIdentity = {
+  genre?: string;
+  playerPromise?: string;
+  coreLoop?: string;
+  [key: string]: unknown;
+ };
+
+export type ProjectOverviewDevelopment = {
+  phase: string;
+  currentMilestone?: string;
+  roadmap: Task[];
+  [key: string]: unknown;
+ };
+
+export interface ProjectOverview {
+  project: Project;
+  identity: ProjectOverviewIdentity;
+  development: ProjectOverviewDevelopment;
+  activeTasks: Task[];
+  blockers: Task[];
+  health: ProjectHealth;
+  recentChanges: TimelineEntry[];
+  importantDecisions: Decision[];
   [key: string]: unknown;
  }
 

@@ -43,6 +43,25 @@ export interface ProjectHealthSummary {
   lastActivityAt?: string;
 }
 
+export interface ProjectOverview {
+  project: Project;
+  identity: {
+    genre?: string;
+    playerPromise?: string;
+    coreLoop?: string;
+  };
+  development: {
+    phase: string;
+    currentMilestone?: string;
+    roadmap: Task[];
+  };
+  activeTasks: Task[];
+  blockers: Task[];
+  health: ProjectHealthSummary;
+  recentChanges: TimelineEntry[];
+  importantDecisions: Decision[];
+}
+
 export interface SystemSummary {
   slug: string;
   displayName: string;
@@ -114,6 +133,12 @@ export interface ProjectIntelligence {
    * Produce a health summary for the project — the "at a glance" view.
    */
   healthSummary(projectId: string): Promise<ProjectHealthSummary>;
+
+  /**
+   * Produce the project-level overview used by the Creative Director.
+   * This is a projection over persisted PI entities, not a second store.
+   */
+  overview(projectId: string): Promise<ProjectOverview>;
 
   /**
    * List all systems with their aggregated counts.

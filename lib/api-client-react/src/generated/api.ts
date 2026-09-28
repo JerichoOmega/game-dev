@@ -20,7 +20,8 @@ import type {
   ApprovalRequest,
   HealthStatus,
   Project,
-  ProjectHealth
+  ProjectHealth,
+  ProjectOverview
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -350,6 +351,84 @@ export function useGetProjectHealth<TData = Awaited<ReturnType<typeof getProject
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetProjectHealthQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProjectOverviewUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/intelligence/overview`
+}
+
+/**
+ * Returns a Project Intelligence projection for the Creative Director.
+ * @summary Get project overview
+ */
+export const getProjectOverview = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectOverview> => {
+
+  return customFetch<ProjectOverview>(getGetProjectOverviewUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectOverviewQueryKey = (projectId: string,) => {
+    return [
+    `/api/projects/${projectId}/intelligence/overview`
+    ] as const;
+    }
+
+
+export const getGetProjectOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getProjectOverview>>, TError = ErrorType<unknown>>(projectId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectOverviewQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectOverview>>> = ({ signal }) => getProjectOverview(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectOverview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProjectOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectOverview>>>
+export type GetProjectOverviewQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get project overview
+ */
+
+export function useGetProjectOverview<TData = Awaited<ReturnType<typeof getProjectOverview>>, TError = ErrorType<unknown>>(
+ projectId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectOverview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProjectOverviewQueryOptions(projectId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

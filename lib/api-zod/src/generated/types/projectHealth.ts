@@ -8,11 +8,15 @@
 
 export interface ProjectHealth {
   projectId?: string;
-  health?: string;
-  score?: number;
-  summary?: string;
-  blockers?: number;
-  activeTasks?: number;
+  activeRequirements?: number;
+  implementedRequirements?: number;
+  verifiedRequirements?: number;
+  openDecisions?: number;
+  openTasks?: number;
+  blockedTasks?: number;
   pendingApprovals?: number;
+  activeAgentRuns?: number;
+  recentEvidenceCount?: number;
+  lastActivityAt?: string;
   [key: string]: unknown;
  }

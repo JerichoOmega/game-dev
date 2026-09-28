@@ -61,6 +61,63 @@ describe("ProjectIntelligenceService", () => {
     });
   });
 
+  describe("overview", () => {
+    it("projects persisted Genesis-provenanced identity and current work", async () => {
+      const coreLoop = await store.requirements.create({
+        ...REQUIREMENT_FIXTURE,
+        projectId,
+        title: "Core roguelite gameplay loop",
+        description: "Explore, choose a route, and survive the descent.",
+        source: "genesis:core_loop",
+        affectedSystems: ["roguelite"],
+      });
+      await store.requirements.create({
+        ...REQUIREMENT_FIXTURE,
+        projectId,
+        title: "Core player experience",
+        description: "Players feel clever and tense while making risky choices.",
+        source: "genesis:player_promise",
+        affectedSystems: ["roguelite", "ux"],
+      });
+      const task = await store.tasks.create({
+        projectId,
+        title: "Prototype the first descent",
+        description: "Build the first playable slice.",
+        type: "implementation",
+        status: "in_progress",
+        priority: "high",
+        targets: [{ kind: "requirement", id: coreLoop.id }],
+        blockedBy: [],
+      });
+      await store.decisions.create({
+        ...DECISION_FIXTURE,
+        projectId,
+        title: "Use authored route seeds",
+      });
+
+      const overview = await svc.overview(projectId);
+
+      expect(overview.project.id).toBe(projectId);
+      expect(overview.identity.genre).toBe("roguelite");
+      expect(overview.identity.playerPromise).toContain("clever and tense");
+      expect(overview.identity.coreLoop).toContain("survive the descent");
+      expect(overview.development.phase).toBe("Active build");
+      expect(overview.development.currentMilestone).toBe("Prototype the first descent");
+      expect(overview.activeTasks.map((item) => item.id)).toContain(task.id);
+      expect(overview.importantDecisions).toHaveLength(1);
+      expect(overview.health.projectId).toBe(projectId);
+    });
+
+    it("returns a useful persisted overview for an empty project", async () => {
+      const overview = await svc.overview(projectId);
+
+      expect(overview.identity).toEqual({});
+      expect(overview.development.phase).toBe("Discovery");
+      expect(overview.development.roadmap).toEqual([]);
+      expect(overview.recentChanges).toEqual([]);
+    });
+  });
+
   describe("systemSummaries", () => {
     it("derives systems from requirement affectedSystems", async () => {
       await store.requirements.create({ ...REQUIREMENT_FIXTURE, projectId });

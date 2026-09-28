@@ -64,12 +64,150 @@ export const GetProjectHealthParams = zod.object({
 
 export const GetProjectHealthResponse = zod.object({
   "projectId": zod.string().optional(),
-  "health": zod.string().optional(),
-  "score": zod.number().optional(),
-  "summary": zod.string().optional(),
-  "blockers": zod.number().optional(),
-  "activeTasks": zod.number().optional(),
-  "pendingApprovals": zod.number().optional()
+  "activeRequirements": zod.number().optional(),
+  "implementedRequirements": zod.number().optional(),
+  "verifiedRequirements": zod.number().optional(),
+  "openDecisions": zod.number().optional(),
+  "openTasks": zod.number().optional(),
+  "blockedTasks": zod.number().optional(),
+  "pendingApprovals": zod.number().optional(),
+  "activeAgentRuns": zod.number().optional(),
+  "recentEvidenceCount": zod.number().optional(),
+  "lastActivityAt": zod.string().optional()
+})
+
+
+/**
+ * Returns a Project Intelligence projection for the Creative Director.
+ * @summary Get project overview
+ */
+export const GetProjectOverviewParams = zod.object({
+  "projectId": zod.coerce.string()
+})
+
+export const GetProjectOverviewResponse = zod.object({
+  "project": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "status": zod.string(),
+  "engine": zod.string(),
+  "visibility": zod.string(),
+  "createdAt": zod.string().optional(),
+  "updatedAt": zod.string().optional()
+}),
+  "identity": zod.object({
+  "genre": zod.string().optional(),
+  "playerPromise": zod.string().optional(),
+  "coreLoop": zod.string().optional()
+}),
+  "development": zod.object({
+  "phase": zod.string(),
+  "currentMilestone": zod.string().optional(),
+  "roadmap": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "type": zod.string(),
+  "status": zod.string(),
+  "priority": zod.string(),
+  "targets": zod.array(zod.object({
+  "kind": zod.string(),
+  "id": zod.string(),
+  "label": zod.string().optional()
+})),
+  "blockedBy": zod.array(zod.string()),
+  "assignee": zod.string().optional(),
+  "estimatedHours": zod.number().optional(),
+  "actualHours": zod.number().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "completedAt": zod.string().optional()
+}))
+}),
+  "activeTasks": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "type": zod.string(),
+  "status": zod.string(),
+  "priority": zod.string(),
+  "targets": zod.array(zod.object({
+  "kind": zod.string(),
+  "id": zod.string(),
+  "label": zod.string().optional()
+})),
+  "blockedBy": zod.array(zod.string()),
+  "assignee": zod.string().optional(),
+  "estimatedHours": zod.number().optional(),
+  "actualHours": zod.number().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "completedAt": zod.string().optional()
+})),
+  "blockers": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "type": zod.string(),
+  "status": zod.string(),
+  "priority": zod.string(),
+  "targets": zod.array(zod.object({
+  "kind": zod.string(),
+  "id": zod.string(),
+  "label": zod.string().optional()
+})),
+  "blockedBy": zod.array(zod.string()),
+  "assignee": zod.string().optional(),
+  "estimatedHours": zod.number().optional(),
+  "actualHours": zod.number().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "completedAt": zod.string().optional()
+})),
+  "health": zod.object({
+  "projectId": zod.string().optional(),
+  "activeRequirements": zod.number().optional(),
+  "implementedRequirements": zod.number().optional(),
+  "verifiedRequirements": zod.number().optional(),
+  "openDecisions": zod.number().optional(),
+  "openTasks": zod.number().optional(),
+  "blockedTasks": zod.number().optional(),
+  "pendingApprovals": zod.number().optional(),
+  "activeAgentRuns": zod.number().optional(),
+  "recentEvidenceCount": zod.number().optional(),
+  "lastActivityAt": zod.string().optional()
+}),
+  "recentChanges": zod.array(zod.object({
+  "type": zod.string(),
+  "id": zod.string(),
+  "summary": zod.string(),
+  "actor": zod.string(),
+  "occurredAt": zod.string(),
+  "entityKind": zod.string().optional(),
+  "entityId": zod.string().optional()
+})),
+  "importantDecisions": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "context": zod.string(),
+  "rationale": zod.string(),
+  "alternatives": zod.array(zod.string()).optional(),
+  "consequences": zod.string().optional(),
+  "category": zod.string(),
+  "status": zod.string(),
+  "riskLevel": zod.string(),
+  "source": zod.string(),
+  "affectedSystems": zod.array(zod.string()),
+  "relatedRequirements": zod.array(zod.string()),
+  "supersedes": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
 })
 
 

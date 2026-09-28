@@ -7,33 +7,41 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   CircleDashed,
   Clock3,
   Command,
+  Compass,
   FolderKanban,
   Layers3,
+  ListTodo,
   Menu,
+  Milestone,
   RefreshCw,
-  Settings2,
+  Scale,
   ShieldAlert,
   Sparkles,
   Target,
+  Timer,
+  Waypoints,
   Zap,
 } from 'lucide-react';
 import {
   getGetActiveAgentRunsQueryKey,
   getGetPendingApprovalsQueryKey,
-  getGetProjectHealthQueryKey,
+  getGetProjectOverviewQueryKey,
   getGetProjectQueryKey,
   type AgentRun,
   type ApprovalRequest,
+  type Decision,
   type Project,
   type ProjectHealth,
+  type ProjectOverview,
+  type Task,
+  type TimelineEntry,
   useGetActiveAgentRuns,
   useGetPendingApprovals,
   useGetProject,
-  useGetProjectHealth,
+  useGetProjectOverview,
   useListProjects,
 } from '@workspace/api-client-react';
 import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
@@ -55,7 +63,7 @@ function formatTime(value?: string) {
   if (!value) return 'Recently';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Recently';
-  return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
 function statusLabel(status?: string) {
@@ -63,7 +71,7 @@ function statusLabel(status?: string) {
 }
 
 function projectInitials(name?: string) {
-  return (name ?? 'D1')
+  return (name ?? 'D2')
     .split(' ')
     .slice(0, 2)
     .map((word) => word[0])
@@ -189,9 +197,9 @@ function Sidebar({ projects, selectedId }: { projects: Project[]; selectedId: st
       <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/55 p-3.5">
         <div className="flex items-center gap-2 text-sidebar-primary">
           <Sparkles className="h-3.5 w-3.5" />
-          <span className="font-mono-ui text-[10px] uppercase tracking-[0.16em]">D1 scope</span>
+          <span className="font-mono-ui text-[10px] uppercase tracking-[0.16em]">D2 scope</span>
         </div>
-        <p className="mt-2 text-xs leading-5 text-sidebar-foreground/55">A clear read on the build. No noise beyond the next good decision.</p>
+        <p className="mt-2 text-xs leading-5 text-sidebar-foreground/55">The whole project in one considered read, so the next move has context.</p>
         <button
           type="button"
           className="mt-3 flex items-center gap-1 text-xs font-semibold text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"
@@ -213,7 +221,7 @@ function MobileHeader({ projects, selectedId }: { projects: Project[]; selectedI
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">d1</span>
         <span className="font-display text-base font-bold">director</span>
       </button>
-      {projects.length > 0 && <ProjectSelector projects={projects} selectedId={selectedId} />}
+      {projects.length > 0 && <div className="w-[45%]"><ProjectSelector projects={projects} selectedId={selectedId} /></div>}
       <Menu className="h-5 w-5 text-sidebar-foreground/60" />
     </header>
   );
@@ -228,149 +236,12 @@ function EmptyProjects() {
         </div>
         <p className="mt-7 font-mono-ui text-[10px] uppercase tracking-[0.2em] text-muted-foreground">No projects in the workspace</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-foreground">A blank canvas is still a beginning.</h1>
-        <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Once a project is available, its health, active work, and decisions will have a home here.</p>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Once a project is available, its intelligence, active work, and decisions will have a home here.</p>
         <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-muted-foreground">
           <CircleDashed className="h-3.5 w-3.5 text-accent" /> Waiting for project context
         </div>
       </div>
     </div>
-  );
-}
-
-function HealthPanel({ health, isLoading, isError, onRetry }: { health?: ProjectHealth; isLoading: boolean; isError: boolean; onRetry: () => void }) {
-  const score = typeof health?.score === 'number' ? health.score : null;
-  const healthValue = health?.health ? statusLabel(health.health) : 'Awaiting signal';
-  const isGood = (health?.health ?? '').toLowerCase().includes('healthy') || (score !== null && score >= 75);
-  return (
-    <section className="relative overflow-hidden rounded-2xl border border-primary/10 bg-primary p-6 text-primary-foreground shadow-[0_14px_32px_rgba(33,39,49,0.14)] md:p-7" data-testid="panel-project-health">
-      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[32px] border-sidebar-primary/10" />
-      <div className="pointer-events-none absolute -bottom-24 right-24 h-36 w-36 rounded-full border border-sidebar-primary/10" />
-      <div className="relative">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-sidebar-primary">
-              <Activity className="h-4 w-4" />
-              <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em]">Project signal</span>
-            </div>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">How the build feels</h2>
-            <p className="mt-2 max-w-lg text-sm leading-6 text-primary-foreground/60">{health?.summary ?? 'Gathering a read on the current build.'}</p>
-          </div>
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border ${isGood ? 'border-sidebar-primary/45 text-sidebar-primary' : 'border-destructive/50 text-destructive-foreground'}`}>
-            {isGood ? <CheckCircle2 className="h-6 w-6" /> : <ShieldAlert className="h-6 w-6" />}
-          </div>
-        </div>
-        {isLoading ? (
-          <div className="mt-8 h-16 animate-pulse rounded-xl bg-primary-foreground/10" />
-        ) : isError ? (
-          <div className="mt-7"><QueryError label="project health" onRetry={onRetry} /></div>
-        ) : (
-          <div className="mt-8 grid gap-5 border-t border-primary-foreground/10 pt-5 sm:grid-cols-[minmax(160px,0.9fr)_1.1fr]">
-            <div>
-              <p className="font-mono-ui text-[10px] uppercase tracking-[0.17em] text-primary-foreground/45">Current read</p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-bold">{score ?? '—'}</span>
-                {score !== null && <span className="text-sm text-primary-foreground/40">/ 100</span>}
-              </div>
-              <p className={`mt-1 text-sm font-semibold ${isGood ? 'text-sidebar-primary' : 'text-primary-foreground/80'}`}>{healthValue}</p>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                ['Blockers', health?.blockers ?? 0, 'text-destructive-foreground'],
-                ['Active tasks', health?.activeTasks ?? 0, 'text-sidebar-primary'],
-                ['Approvals', health?.pendingApprovals ?? 0, 'text-primary-foreground'],
-              ].map(([label, value, color]) => (
-                <div className="rounded-xl bg-primary-foreground/[0.07] px-3 py-3" key={String(label)} data-testid={`metric-${String(label).toLowerCase().replace(' ', '-')}`}>
-                  <p className="font-mono-ui text-[9px] uppercase tracking-wider text-primary-foreground/45">{label}</p>
-                  <p className={`mt-2 font-display text-2xl font-bold ${color}`}>{value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function ApprovalsPanel({ approvals, isLoading, isError, onRetry }: { approvals?: ApprovalRequest[]; isLoading: boolean; isError: boolean; onRetry: () => void }) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-pending-approvals">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="font-mono-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Human decisions</p>
-          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Needs your eye</h2>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent-foreground"><ShieldAlert className="h-4 w-4" /></div>
-      </div>
-      <div className="mt-5">
-        {isLoading ? <LoadingLines count={3} /> : isError ? <QueryError label="pending approvals" onRetry={onRetry} /> : approvals && approvals.length > 0 ? (
-          <div className="space-y-2">
-            {approvals.map((approval) => (
-              <div className="group rounded-xl border border-border bg-background/55 p-3.5 transition-colors hover:border-accent/45" key={approval.id} data-testid={`approval-${approval.id}`}>
-                <div className="flex items-start gap-3">
-                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${approval.riskLevel === 'red' ? 'bg-destructive' : approval.riskLevel === 'yellow' ? 'bg-sidebar-primary' : 'bg-accent'}`} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold leading-5 text-foreground">{approval.title}</p>
-                      <span className="shrink-0 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{approval.riskLevel}</span>
-                    </div>
-                    {approval.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{approval.description}</p>}
-                    <p className="mt-2 font-mono-ui text-[10px] text-muted-foreground/70">{formatDate(approval.createdAt)} · {statusLabel(approval.status)}</p>
-                  </div>
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
-            <Check className="mx-auto h-5 w-5 text-accent" />
-            <p className="mt-3 text-sm font-semibold text-foreground">Nothing waiting on you</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">The decision queue is clear.</p>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function ActiveWorkPanel({ runs, isLoading, isError, onRetry }: { runs?: AgentRun[]; isLoading: boolean; isError: boolean; onRetry: () => void }) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-active-work">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="font-mono-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Work in motion</p>
-          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Active runs</h2>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary/20 text-foreground"><Zap className="h-4 w-4" /></div>
-      </div>
-      <div className="mt-5">
-        {isLoading ? <LoadingLines count={3} /> : isError ? <QueryError label="active runs" onRetry={onRetry} /> : runs && runs.length > 0 ? (
-          <div className="space-y-1">
-            {runs.map((run) => (
-              <div className="flex gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-background/70" key={run.id} data-testid={`run-${run.id}`}>
-                <div className="relative flex w-5 justify-center">
-                  <span className="mt-1.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.12)]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold leading-5 text-foreground">{run.taskTitle ?? 'Untitled creative task'}</p>
-                    <span className="shrink-0 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{statusLabel(run.status)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{run.agentRole ?? 'D1 agent'} · updated {formatTime(run.updatedAt)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
-            <Clock3 className="mx-auto h-5 w-5 text-muted-foreground" />
-            <p className="mt-3 text-sm font-semibold text-foreground">No active work right now</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">The project is quiet. That can be useful information too.</p>
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -380,14 +251,14 @@ function ProjectHeader({ project, isLoading, isError, onRetry }: { project?: Pro
   }
   if (isError || !project) return <QueryError label="project context" onRetry={onRetry} />;
   return (
-    <div className="animate-rise-in">
+    <div className="animate-rise-in" data-testid="project-header">
       <div className="flex flex-wrap items-center gap-2 font-mono-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-        <span>Project context</span><span className="text-border">/</span><span>{project.engine || 'Engine not set'}</span>
+        <span>Project overview</span><span className="text-border">/</span><span>{project.engine || 'Engine not set'}</span>
         <span className="rounded-full bg-accent/15 px-2 py-1 text-[9px] text-accent-foreground">{statusLabel(project.status)}</span>
       </div>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl">
-          <h1 className="font-display text-4xl font-bold tracking-[-0.04em] text-foreground sm:text-5xl">{project.name}</h1>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.04em] text-foreground sm:text-5xl" data-testid="text-project-name">{project.name}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{project.description || 'This project has not written its one-line direction yet.'}</p>
         </div>
         <div className="text-right font-mono-ui text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -399,65 +270,319 @@ function ProjectHeader({ project, isLoading, isError, onRetry }: { project?: Pro
   );
 }
 
+function SectionHeading({ eyebrow, title, icon: Icon, count }: { eyebrow: string; title: string; icon: typeof Compass; count?: number }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Icon className="h-3.5 w-3.5 text-accent-foreground" />
+          <p className="font-mono-ui text-[10px] uppercase tracking-[0.18em]">{eyebrow}</p>
+        </div>
+        <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground">{title}</h2>
+      </div>
+      {typeof count === 'number' && <span className="rounded-full bg-muted px-2.5 py-1 font-mono-ui text-[10px] text-muted-foreground">{count}</span>}
+    </div>
+  );
+}
+
+function IdentityPanel({ overview }: { overview: ProjectOverview }) {
+  const identity = overview.identity;
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-primary/10 bg-primary p-6 text-primary-foreground shadow-[0_14px_32px_rgba(33,39,49,0.14)] md:p-7" data-testid="panel-project-identity">
+      <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border-[32px] border-sidebar-primary/10" />
+      <div className="relative">
+        <div className="flex items-center gap-2 text-sidebar-primary">
+          <Compass className="h-4 w-4" />
+          <span className="font-mono-ui text-[10px] uppercase tracking-[0.2em]">Project intelligence</span>
+        </div>
+        <div className="mt-6 grid gap-7 md:grid-cols-[0.82fr_1.18fr]">
+          <div>
+            <p className="font-mono-ui text-[10px] uppercase tracking-[0.17em] text-primary-foreground/45">Genre / type</p>
+            <p className="mt-2 font-display text-3xl font-bold tracking-tight" data-testid="text-project-genre">{identity.genre || 'Not defined yet'}</p>
+            <div className="mt-6 border-t border-primary-foreground/10 pt-5">
+              <p className="font-mono-ui text-[10px] uppercase tracking-[0.17em] text-primary-foreground/45">Player promise</p>
+              <p className="mt-2 max-w-md text-sm leading-6 text-primary-foreground/80" data-testid="text-player-promise">{identity.playerPromise || 'The player promise has not been recorded yet.'}</p>
+            </div>
+          </div>
+          <div className="border-t border-primary-foreground/10 pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0">
+            <p className="font-mono-ui text-[10px] uppercase tracking-[0.17em] text-primary-foreground/45">Core gameplay loop</p>
+            <p className="mt-3 max-w-xl font-display text-2xl font-semibold leading-tight text-primary-foreground" data-testid="text-core-loop">{identity.coreLoop || 'The loop is waiting for its first clear articulation.'}</p>
+            <div className="mt-6 flex items-center gap-2 text-xs text-primary-foreground/45">
+              <Waypoints className="h-3.5 w-3.5" /> The north star for the current build
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HealthPanel({ health }: { health: ProjectHealth }) {
+  const blocked = health.blockedTasks ?? 0;
+  const openTasks = health.openTasks ?? 0;
+  const openDecisions = health.openDecisions ?? 0;
+  const isGood = blocked === 0 && openTasks < 8;
+  const metrics = [
+    ['Open tasks', openTasks, 'text-sidebar-primary'],
+    ['Blocked', blocked, 'text-destructive-foreground'],
+    ['Open decisions', openDecisions, 'text-primary-foreground'],
+  ] as const;
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-project-health">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-muted-foreground"><Activity className="h-3.5 w-3.5 text-accent-foreground" /><p className="font-mono-ui text-[10px] uppercase tracking-[0.18em]">Project health</p></div>
+          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">The signal right now</h2>
+        </div>
+        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${isGood ? 'bg-accent/20 text-accent-foreground' : 'bg-destructive/10 text-destructive'}`}>
+          {isGood ? <CheckCircle2 className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+        </div>
+      </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {metrics.map(([label, value, color]) => (
+          <div className="rounded-xl border border-border bg-background/55 px-3.5 py-3.5" key={label} data-testid={`metric-${label.toLowerCase().replaceAll(' ', '-')}`}>
+            <p className="font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{label}</p>
+            <p className={`mt-2 font-display text-2xl font-bold ${color}`}>{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 grid gap-3 border-t border-border pt-4 text-xs text-muted-foreground sm:grid-cols-2">
+        <p><span className="font-semibold text-foreground">{health.implementedRequirements ?? 0}</span> implemented of {health.activeRequirements ?? 0} active requirements</p>
+        <p><span className="font-semibold text-foreground">{health.verifiedRequirements ?? 0}</span> verified · last activity {formatTime(health.lastActivityAt)}</p>
+      </div>
+    </section>
+  );
+}
+
+function DevelopmentPanel({ overview }: { overview: ProjectOverview }) {
+  const development = overview.development;
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-development">
+      <SectionHeading eyebrow="Development arc" title="Where the build is headed" icon={Milestone} count={development.roadmap.length} />
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-primary px-4 py-4 text-primary-foreground">
+          <p className="font-mono-ui text-[9px] uppercase tracking-[0.16em] text-primary-foreground/50">Current phase</p>
+          <p className="mt-2 font-display text-2xl font-bold" data-testid="text-development-phase">{development.phase || 'Not set'}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-background/55 px-4 py-4">
+          <p className="font-mono-ui text-[9px] uppercase tracking-[0.16em] text-muted-foreground">Current milestone</p>
+          <p className="mt-2 font-display text-2xl font-bold text-foreground" data-testid="text-current-milestone">{development.currentMilestone || 'No milestone recorded'}</p>
+        </div>
+      </div>
+      <div className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="font-mono-ui text-[10px] uppercase tracking-[0.17em] text-muted-foreground">Roadmap</p>
+          <span className="text-xs text-muted-foreground">{development.roadmap.length ? 'Persisted sequence' : 'No roadmap items yet'}</span>
+        </div>
+        {development.roadmap.length > 0 ? (
+          <div className="space-y-2">
+            {development.roadmap.map((task, index) => <TaskRow task={task} index={index} key={task.id} />)}
+          </div>
+        ) : (
+          <EmptyCollection icon={<Waypoints className="h-5 w-5" />} title="The road is open" detail="Roadmap tasks will appear here when the project has a planned sequence." />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function TaskRow({ task, index }: { task: Task; index: number }) {
+  const blocked = task.blockedBy.length > 0 || task.status.toLowerCase().includes('block');
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-background/45 p-3.5 transition-colors hover:border-accent/50" data-testid={`row-task-${task.id}`}>
+      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono-ui text-[10px] ${blocked ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>{String(index + 1).padStart(2, '0')}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="text-sm font-semibold leading-5 text-foreground">{task.title}</p>
+          <span className={`rounded-full px-2 py-1 font-mono-ui text-[9px] uppercase tracking-wide ${blocked ? 'bg-destructive/10 text-destructive' : 'bg-accent/15 text-accent-foreground'}`}>{statusLabel(task.status)}</span>
+        </div>
+        {task.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{task.description}</p>}
+        <p className="mt-2 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground/70">{statusLabel(task.type)} · {statusLabel(task.priority)} priority · updated {formatDate(task.updatedAt)}</p>
+      </div>
+    </div>
+  );
+}
+
+function EmptyCollection({ icon, title, detail }: { icon: ReactNode; title: string; detail: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-border px-4 py-7 text-center">
+      <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon}</div>
+      <p className="mt-3 text-sm font-semibold text-foreground">{title}</p>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-muted-foreground">{detail}</p>
+    </div>
+  );
+}
+
+function TaskCollection({ title, eyebrow, tasks, icon: Icon, emptyTitle, emptyDetail, testId }: { title: string; eyebrow: string; tasks: Task[]; icon: typeof ListTodo; emptyTitle: string; emptyDetail: string; testId: string }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid={testId}>
+      <SectionHeading eyebrow={eyebrow} title={title} icon={Icon} count={tasks.length} />
+      <div className="mt-5">
+        {tasks.length > 0 ? <div className="space-y-2">{tasks.map((task, index) => <TaskRow task={task} index={index} key={task.id} />)}</div> : <EmptyCollection icon={<Icon className="h-5 w-5" />} title={emptyTitle} detail={emptyDetail} />}
+      </div>
+    </section>
+  );
+}
+
+function ChangesPanel({ changes }: { changes: TimelineEntry[] }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-recent-changes">
+      <SectionHeading eyebrow="Project memory" title="Recent changes" icon={Clock3} count={changes.length} />
+      <div className="mt-5">
+        {changes.length > 0 ? (
+          <div className="space-y-1">
+            {changes.map((change) => (
+              <div className="relative flex gap-3 rounded-xl px-2 py-3 hover:bg-background/65" key={`${change.type}-${change.id}`} data-testid={`change-${change.id}`}>
+                <div className="relative flex w-5 shrink-0 justify-center"><span className="mt-1.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.12)]" /></div>
+                <div className="min-w-0">
+                  <p className="text-sm leading-5 text-foreground">{change.summary}</p>
+                  <p className="mt-1 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{change.actor} · {formatTime(change.occurredAt)} · {statusLabel(change.type)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyCollection icon={<Clock3 className="h-5 w-5" />} title="No recent movement" detail="New evidence, task work, and project events will leave a trace here." />}
+      </div>
+    </section>
+  );
+}
+
+function DecisionsPanel({ decisions }: { decisions: Decision[] }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-important-decisions">
+      <SectionHeading eyebrow="Direction held" title="Important decisions" icon={Scale} count={decisions.length} />
+      <div className="mt-5">
+        {decisions.length > 0 ? (
+          <div className="space-y-2">
+            {decisions.map((decision) => (
+              <div className="rounded-xl border border-border bg-background/45 p-4" key={decision.id} data-testid={`decision-${decision.id}`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="text-sm font-semibold leading-5 text-foreground">{decision.title}</p>
+                  <span className={`rounded-full px-2 py-1 font-mono-ui text-[9px] uppercase tracking-wide ${decision.riskLevel.toLowerCase() === 'red' ? 'bg-destructive/10 text-destructive' : 'bg-accent/15 text-accent-foreground'}`}>{statusLabel(decision.status)}</span>
+                </div>
+                {decision.context && <p className="mt-2 text-xs leading-5 text-muted-foreground">{decision.context}</p>}
+                {decision.rationale && <p className="mt-3 border-l-2 border-accent/60 pl-3 text-xs leading-5 text-foreground/75">{decision.rationale}</p>}
+                <p className="mt-3 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground/70">{statusLabel(decision.category)} · {decision.riskLevel} risk · recorded {formatDate(decision.updatedAt)}</p>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyCollection icon={<Scale className="h-5 w-5" />} title="No decisions on record" detail="Important choices will stay visible here as the project finds its shape." />}
+      </div>
+    </section>
+  );
+}
+
+function ApprovalsPanel({ approvals, isLoading, isError, onRetry }: { approvals?: ApprovalRequest[]; isLoading: boolean; isError: boolean; onRetry: () => void }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-pending-approvals">
+      <SectionHeading eyebrow="Human decisions" title="Needs your eye" icon={ShieldAlert} count={approvals?.length ?? 0} />
+      <div className="mt-5">
+        {isLoading ? <LoadingLines count={2} /> : isError ? <QueryError label="pending approvals" onRetry={onRetry} /> : approvals && approvals.length > 0 ? (
+          <div className="space-y-2">
+            {approvals.map((approval) => (
+              <div className="rounded-xl border border-border bg-background/55 p-3.5 transition-colors hover:border-accent/45" key={approval.id} data-testid={`approval-${approval.id}`}>
+                <div className="flex items-start gap-3">
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${approval.riskLevel === 'red' ? 'bg-destructive' : approval.riskLevel === 'yellow' ? 'bg-sidebar-primary' : 'bg-accent'}`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2"><p className="text-sm font-semibold leading-5 text-foreground">{approval.title}</p><span className="shrink-0 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{approval.riskLevel}</span></div>
+                    {approval.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{approval.description}</p>}
+                    <p className="mt-2 font-mono-ui text-[10px] text-muted-foreground/70">{formatDate(approval.createdAt)} · {statusLabel(approval.status)}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyCollection icon={<Check className="h-5 w-5" />} title="Nothing waiting on you" detail="The decision queue is clear." />}
+      </div>
+    </section>
+  );
+}
+
+function ActiveWorkPanel({ runs, isLoading, isError, onRetry }: { runs?: AgentRun[]; isLoading: boolean; isError: boolean; onRetry: () => void }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-active-work">
+      <SectionHeading eyebrow="Work in motion" title="Active runs" icon={Zap} count={runs?.length ?? 0} />
+      <div className="mt-5">
+        {isLoading ? <LoadingLines count={2} /> : isError ? <QueryError label="active runs" onRetry={onRetry} /> : runs && runs.length > 0 ? (
+          <div className="space-y-1">
+            {runs.map((run) => (
+              <div className="flex gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-background/70" key={run.id} data-testid={`run-${run.id}`}>
+                <div className="relative flex w-5 justify-center"><span className="mt-1.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.12)]" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2"><p className="text-sm font-semibold leading-5 text-foreground">{run.taskTitle ?? 'Untitled creative task'}</p><span className="shrink-0 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground">{statusLabel(run.status)}</span></div>
+                  <p className="mt-1 text-xs text-muted-foreground">{run.agentRole ?? 'D1 agent'} · updated {formatTime(run.updatedAt)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyCollection icon={<Timer className="h-5 w-5" />} title="No active work right now" detail="The project is quiet. That can be useful information too." />}
+      </div>
+    </section>
+  );
+}
+
+function OverviewLoading() {
+  return (
+    <div className="space-y-5" aria-label="Loading project overview">
+      <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+      <div className="grid gap-5 xl:grid-cols-2"><div className="h-80 animate-pulse rounded-2xl bg-muted" /><div className="h-80 animate-pulse rounded-2xl bg-muted" /></div>
+    </div>
+  );
+}
+
 function ProjectWorkspace({ projectId, projectFromList }: { projectId: string; projectFromList?: Project }) {
   const projectQuery = useGetProject(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectQueryKey(projectId) } });
-  const healthQuery = useGetProjectHealth(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectHealthQueryKey(projectId) } });
+  const overviewQuery = useGetProjectOverview(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectOverviewQueryKey(projectId) } });
   const approvalsQuery = useGetPendingApprovals(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetPendingApprovalsQueryKey(projectId) } });
   const runsQuery = useGetActiveAgentRuns(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetActiveAgentRunsQueryKey(projectId) } });
-  const project = projectQuery.data ?? projectFromList;
+  const overview = overviewQuery.data;
+  const project = overview?.project ?? projectQuery.data ?? projectFromList;
 
   const refreshAll = () => {
-    void Promise.all([projectQuery.refetch(), healthQuery.refetch(), approvalsQuery.refetch(), runsQuery.refetch()]);
+    void Promise.all([projectQuery.refetch(), overviewQuery.refetch(), approvalsQuery.refetch(), runsQuery.refetch()]);
   };
 
   return (
     <main className="min-w-0 flex-1">
       <div className="mx-auto max-w-[1500px] px-5 py-7 sm:px-8 sm:py-9 xl:px-12">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-accent" />
-            <span data-testid="status-live">Live project read</span>
-          </div>
-          <button
-            type="button"
-            onClick={refreshAll}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
-            data-testid="button-refresh-project"
-          >
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-accent" /><span data-testid="status-live">Live project read</span></div>
+          <button type="button" onClick={refreshAll} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground" data-testid="button-refresh-project">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh read
           </button>
         </div>
 
-        <div className="mt-8">
-          <ProjectHeader project={project} isLoading={projectQuery.isLoading} isError={projectQuery.isError} onRetry={() => void projectQuery.refetch()} />
-        </div>
+        <div className="mt-8"><ProjectHeader project={project} isLoading={projectQuery.isLoading && !overview} isError={projectQuery.isError && !overview} onRetry={() => void projectQuery.refetch()} /></div>
 
-        <div className="mt-9 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(330px,0.65fr)]">
-          <HealthPanel health={healthQuery.data} isLoading={healthQuery.isLoading} isError={healthQuery.isError} onRetry={() => void healthQuery.refetch()} />
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-project-notes">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-mono-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">The north star</p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">What are we making?</h2>
-              </div>
-              <Settings2 className="h-4 w-4 text-muted-foreground" />
+        {overviewQuery.isLoading ? (
+          <div className="mt-9"><OverviewLoading /></div>
+        ) : overviewQuery.isError || !overview ? (
+          <div className="mt-9 max-w-xl"><QueryError label="project intelligence overview" onRetry={() => void overviewQuery.refetch()} /></div>
+        ) : (
+          <div className="mt-9 space-y-5">
+            <IdentityPanel overview={overview} />
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+              <DevelopmentPanel overview={overview} />
+              <HealthPanel health={overview.health} />
             </div>
-            <p className="mt-5 text-sm leading-6 text-foreground/75">{project?.description || 'A project direction will appear here when one is recorded.'}</p>
-            <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
-              <span className="font-mono-ui text-[10px] uppercase tracking-wider text-muted-foreground">Last shaped</span>
-              <span className="text-xs font-medium text-muted-foreground">{formatDate(project?.updatedAt)}</span>
+            <div className="grid gap-5 xl:grid-cols-2">
+              <TaskCollection title="Active tasks" eyebrow="In the build" tasks={overview.activeTasks} icon={ListTodo} emptyTitle="No active tasks" emptyDetail="Nothing is currently marked as active in the persisted project read." testId="panel-active-tasks" />
+              <TaskCollection title="Blockers" eyebrow="Needs a way through" tasks={overview.blockers} icon={ShieldAlert} emptyTitle="No blockers recorded" emptyDetail="There are no persisted blockers holding the current build still." testId="panel-blockers" />
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              <ChangesPanel changes={overview.recentChanges} />
+              <DecisionsPanel decisions={overview.importantDecisions} />
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              <ApprovalsPanel approvals={approvalsQuery.data} isLoading={approvalsQuery.isLoading} isError={approvalsQuery.isError} onRetry={() => void approvalsQuery.refetch()} />
+              <ActiveWorkPanel runs={runsQuery.data} isLoading={runsQuery.isLoading} isError={runsQuery.isError} onRetry={() => void runsQuery.refetch()} />
             </div>
           </div>
-        </div>
-
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <ApprovalsPanel approvals={approvalsQuery.data} isLoading={approvalsQuery.isLoading} isError={approvalsQuery.isError} onRetry={() => void approvalsQuery.refetch()} />
-          <ActiveWorkPanel runs={runsQuery.data} isLoading={runsQuery.isLoading} isError={runsQuery.isError} onRetry={() => void runsQuery.refetch()} />
-        </div>
+        )}
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
-          <span className="font-mono-ui uppercase tracking-wider">D1 / build intelligence</span>
-          <span>Only the signals that help you decide what happens next.</span>
+          <span className="font-mono-ui uppercase tracking-wider">D2 / project intelligence</span>
+          <span>Enough context to decide what happens next.</span>
         </div>
       </div>
     </main>
@@ -467,7 +592,7 @@ function ProjectWorkspace({ projectId, projectFromList }: { projectId: string; p
 function Workspace({ routeProjectId }: { routeProjectId?: string }) {
   const projectsQuery = useListProjects();
   const projects = projectsQuery.data ?? [];
-  const selectedId = routeProjectId ?? projects[0]?.id ?? '';
+  const selectedId = routeProjectId && projects.some((project) => project.id === routeProjectId) ? routeProjectId : projects[0]?.id ?? '';
   const projectFromList = projects.find((project) => project.id === selectedId);
 
   if (projectsQuery.isLoading) {
@@ -480,11 +605,7 @@ function Workspace({ routeProjectId }: { routeProjectId?: string }) {
   }
 
   if (projectsQuery.isError) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
-        <div className="w-full max-w-md"><QueryError label="projects" onRetry={() => void projectsQuery.refetch()} /></div>
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center bg-background p-6"><div className="w-full max-w-md"><QueryError label="projects" onRetry={() => void projectsQuery.refetch()} /></div></div>;
   }
 
   if (projects.length === 0) return <EmptyProjects />;
@@ -505,12 +626,8 @@ function Workspace({ routeProjectId }: { routeProjectId?: string }) {
 function Router() {
   return (
     <Switch>
-      <Route path="/projects/:projectId">
-        <ProjectRoute />
-      </Route>
-      <Route path="/">
-        <Workspace />
-      </Route>
+      <Route path="/projects/:projectId"><ProjectRoute /></Route>
+      <Route path="/"><Workspace /></Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -531,9 +648,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <RoutedErrorBoundary>
-            <Router />
-          </RoutedErrorBoundary>
+          <RoutedErrorBoundary><Router /></RoutedErrorBoundary>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

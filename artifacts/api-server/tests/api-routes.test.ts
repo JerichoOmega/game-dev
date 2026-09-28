@@ -246,6 +246,16 @@ describe("Intelligence API", () => {
     expect(typeof res.body.activeRequirements).toBe("number");
   });
 
+  it("GET overview — returns the Creative Director project projection", async () => {
+    const projectId = await createProject();
+    const res = await request(app).get(`/api/projects/${projectId}/intelligence/overview`);
+    expect(res.status).toBe(200);
+    expect(res.body.project.id).toBe(projectId);
+    expect(res.body.development.phase).toBe("Discovery");
+    expect(Array.isArray(res.body.activeTasks)).toBe(true);
+    expect(Array.isArray(res.body.recentChanges)).toBe(true);
+  });
+
   it("GET systems — returns system summaries", async () => {
     const projectId = await createProject();
     const res = await request(app).get(`/api/projects/${projectId}/intelligence/systems`);

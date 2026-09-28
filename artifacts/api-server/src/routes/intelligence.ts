@@ -24,6 +24,14 @@ router.get("/projects/:projectId/intelligence/health", async (req, res, next) =>
   } catch (err) { next(err); }
 });
 
+/** GET /api/projects/:projectId/intelligence/overview */
+router.get("/projects/:projectId/intelligence/overview", async (req, res, next) => {
+  try {
+    const overview = await svc().overview(req.params["projectId"]!);
+    res.json(overview);
+  } catch (err) { next(err); }
+});
+
 /** GET /api/projects/:projectId/intelligence/systems */
 router.get("/projects/:projectId/intelligence/systems", async (req, res, next) => {
   try {

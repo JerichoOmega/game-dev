@@ -2,3 +2,4 @@
 - [Phase 1 test setup](phase1-tests.md) — Vitest config, test isolation rules, singleFork requirement
 - [Phase 2 Track B+C](phase2-track-bc.md) — Genesis + Context Continuity: question IDs, domain type gotchas, ReplitConnectors SDK, route patterns
 - [OpenAPI/Zod compatibility](openapi-zod-compat.md) — generated Zod schemas must use number rather than integer for count fields in this workspace
+- [Creative Director overview](creative-director-overview.md) — D2 reads the PI projection; roadmap and milestone remain task-derived until authoritative entities exist

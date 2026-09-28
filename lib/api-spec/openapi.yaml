@@ -75,6 +75,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProjectHealth"
+  /projects/{projectId}/intelligence/overview:
+    get:
+      operationId: getProjectOverview
+      tags: [intelligence]
+      summary: Get project overview
+      description: Returns a Project Intelligence projection for the Creative Director.
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Project overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectOverview"
   /projects/{projectId}/intelligence/pending-approvals:
     get:
       operationId: getPendingApprovals
@@ -152,18 +167,188 @@ components:
       properties:
         projectId:
           type: string
-        health:
-          type: string
-        score:
+        activeRequirements:
           type: number
-        summary:
-          type: string
-        blockers:
+        implementedRequirements:
           type: number
-        activeTasks:
+        verifiedRequirements:
+          type: number
+        openDecisions:
+          type: number
+        openTasks:
+          type: number
+        blockedTasks:
           type: number
         pendingApprovals:
           type: number
+        activeAgentRuns:
+          type: number
+        recentEvidenceCount:
+          type: number
+        lastActivityAt:
+          type: string
+    Task:
+      type: object
+      additionalProperties: true
+      required: [id, projectId, title, description, type, status, priority, targets, blockedBy, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: "#/components/schemas/EntityRef"
+        blockedBy:
+          type: array
+          items:
+            type: string
+        assignee:
+          type: string
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        completedAt:
+          type: string
+    Decision:
+      type: object
+      additionalProperties: true
+      required: [id, projectId, title, context, rationale, category, status, riskLevel, source, affectedSystems, relatedRequirements, supersedes, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        title:
+          type: string
+        context:
+          type: string
+        rationale:
+          type: string
+        alternatives:
+          type: array
+          items:
+            type: string
+        consequences:
+          type: string
+        category:
+          type: string
+        status:
+          type: string
+        riskLevel:
+          type: string
+        source:
+          type: string
+        affectedSystems:
+          type: array
+          items:
+            type: string
+        relatedRequirements:
+          type: array
+          items:
+            type: string
+        supersedes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    EntityRef:
+      type: object
+      additionalProperties: true
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+    TimelineEntry:
+      type: object
+      additionalProperties: true
+      required: [type, id, summary, actor, occurredAt]
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+        summary:
+          type: string
+        actor:
+          type: string
+        occurredAt:
+          type: string
+        entityKind:
+          type: string
+        entityId:
+          type: string
+    ProjectOverview:
+      type: object
+      additionalProperties: true
+      required: [project, identity, development, activeTasks, blockers, health, recentChanges, importantDecisions]
+      properties:
+        project:
+          $ref: "#/components/schemas/Project"
+        identity:
+          type: object
+          additionalProperties: true
+          properties:
+            genre:
+              type: string
+            playerPromise:
+              type: string
+            coreLoop:
+              type: string
+        development:
+          type: object
+          additionalProperties: true
+          required: [phase, roadmap]
+          properties:
+            phase:
+              type: string
+            currentMilestone:
+              type: string
+            roadmap:
+              type: array
+              items:
+                $ref: "#/components/schemas/Task"
+        activeTasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        blockers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        health:
+          $ref: "#/components/schemas/ProjectHealth"
+        recentChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEntry"
+        importantDecisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Decision"
     ApprovalRequest:
       type: object
       additionalProperties: true

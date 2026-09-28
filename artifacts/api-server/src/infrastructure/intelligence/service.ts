@@ -11,6 +11,7 @@
 import type {
   ProjectIntelligence,
   ProjectHealthSummary,
+  ProjectOverview,
   SystemSummary,
   AgentContext,
   ChangeImpactQuery,
@@ -70,6 +71,61 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
       activeAgentRuns: activeRuns.length,
       recentEvidenceCount: recentEvidence.length,
       lastActivityAt,
+    };
+  }
+
+  async overview(projectId: string): Promise<ProjectOverview> {
+    const project = await this.store.projects.findById(projectId);
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+
+    const [requirements, tasks, decisions, health, recentChanges] = await Promise.all([
+      this.store.requirements.findByProject(projectId),
+      this.store.tasks.findByProject(projectId),
+      this.store.decisions.findByProject(projectId),
+      this.healthSummary(projectId),
+      this.store.history.timeline(projectId, undefined, 8),
+    ]);
+
+    const coreLoopRequirement = requirements.find((requirement) =>
+      requirement.source === "genesis:core_loop",
+    );
+    const playerPromiseRequirement = requirements.find((requirement) =>
+      requirement.source === "genesis:player_promise",
+    );
+    const genre =
+      coreLoopRequirement?.affectedSystems[0] ??
+      requirements.find((requirement) => requirement.affectedSystems.length > 0)?.affectedSystems[0];
+
+    const activeTasks = sortTasks(
+      tasks.filter((task) => task.status !== "done" && task.status !== "cancelled"),
+    );
+    const blockers = activeTasks.filter((task) => task.status === "blocked");
+    const importantDecisions = decisions
+      .filter((decision) => decision.status === "accepted" || decision.status === "proposed")
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 8);
+
+    return {
+      project,
+      identity: {
+        ...(genre ? { genre } : {}),
+        ...(playerPromiseRequirement?.description
+          ? { playerPromise: playerPromiseRequirement.description }
+          : {}),
+        ...(coreLoopRequirement?.description
+          ? { coreLoop: coreLoopRequirement.description }
+          : {}),
+      },
+      development: {
+        phase: deriveDevelopmentPhase(project.status, requirements, tasks, health),
+        ...(activeTasks[0]?.title ? { currentMilestone: activeTasks[0].title } : {}),
+        roadmap: sortTasks(tasks).slice(0, 12),
+      },
+      activeTasks,
+      blockers,
+      health,
+      recentChanges,
+      importantDecisions,
     };
   }
 
@@ -221,6 +277,38 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
   async pendingApprovals(projectId: string): Promise<ApprovalRequest[]> {
     return this.store.approvals.pendingForProject(projectId);
   }
+}
+
+function sortTasks<T extends { priority: string; updatedAt: string }>(tasks: T[]): T[] {
+  const priorityRank: Record<string, number> = {
+    critical: 0,
+    high: 1,
+    medium: 2,
+    low: 3,
+  };
+  return [...tasks].sort(
+    (a, b) =>
+      (priorityRank[a.priority] ?? 4) - (priorityRank[b.priority] ?? 4) ||
+      b.updatedAt.localeCompare(a.updatedAt),
+  );
+}
+
+function deriveDevelopmentPhase(
+  projectStatus: string,
+  requirements: Array<{ status: string }>,
+  tasks: Array<{ status: string }>,
+  health: ProjectHealthSummary,
+): string {
+  if (projectStatus === "completed") return "Complete";
+  if (projectStatus === "on_hold") return "On hold";
+  if (projectStatus === "archived" || projectStatus === "cancelled") return "Closed";
+  if (requirements.length === 0) return "Discovery";
+  if (health.blockedTasks > 0) return "Blocked";
+  if (tasks.some((task) => task.status === "in_progress" || task.status === "review")) {
+    return "Active build";
+  }
+  if (health.implementedRequirements > 0) return "Implementation";
+  return "Planning & prototyping";
 }
 
 function describeRisk(type: RelationshipType, entity: EntityRef): string {
