@@ -118,6 +118,136 @@ describe("ProjectIntelligenceService", () => {
     });
   });
 
+  describe("workQueue", () => {
+    it("returns clean empty queues for a project with no work", async () => {
+      const queue = await svc.workQueue(projectId);
+
+      expect(queue.projectId).toBe(projectId);
+      expect(queue.pendingApprovals).toEqual([]);
+      expect(queue.unresolvedDecisions).toEqual([]);
+      expect(queue.blockedTasks).toEqual([]);
+      expect(queue.warnings).toEqual([]);
+      expect(queue.agentRuns).toEqual([]);
+      expect(queue.queuedWorkOrders).toEqual([]);
+      expect(queue.awaitingApprovalWorkOrders).toEqual([]);
+    });
+
+    it("combines pending human attention with all persisted agent run states", async () => {
+      await store.approvals.createRequest({
+        projectId,
+        subjectId: "wo_yellow",
+        subjectType: "work_order",
+        title: "Review a medium-risk change",
+        description: "A reversible implementation change.",
+        riskLevel: "yellow",
+        requestedBy: "agent:developer",
+        status: "pending",
+      });
+      await store.approvals.createRequest({
+        projectId,
+        subjectId: "wo_red",
+        subjectType: "work_order",
+        title: "Approve a high-risk change",
+        description: "Requires explicit approval.",
+        riskLevel: "red",
+        requestedBy: "agent:developer",
+        status: "pending",
+      });
+      await store.decisions.create({
+        ...DECISION_FIXTURE,
+        projectId,
+        title: "Change the combat model",
+        status: "proposed",
+        riskLevel: "critical",
+      });
+      await store.tasks.create({
+        projectId,
+        title: "Unblock the critical path",
+        description: "Resolve the core dependency.",
+        type: "implementation",
+        status: "blocked",
+        priority: "critical",
+        targets: [],
+        blockedBy: ["task_dependency"],
+      });
+
+      const agent = await store.agents.createAgent({
+        projectId,
+        role: "developer",
+        status: "running",
+        grantedScopes: [],
+      });
+      const makeRun = async (title: string, status: "running" | "queued" | "completed" | "failed" | "cancelled" | "awaiting_approval") => {
+        const order = await store.workOrders.create({
+          projectId,
+          title,
+          intent: `Work on ${title}`,
+          instructions: [],
+          status: "dispatched",
+          targetAgentRole: "developer",
+          riskLevel: "green",
+          readScope: [],
+          writeScope: [],
+          createdBy: "test",
+        });
+        await store.agents.createRun({
+          projectId,
+          agentId: agent.id,
+          workOrderId: order.id,
+          status,
+          ...(status === "failed" ? { error: "Build failed" } : {}),
+        });
+        return order;
+      };
+
+      await makeRun("Running task", "running");
+      await makeRun("Queued task", "queued");
+      await makeRun("Completed task", "completed");
+      await makeRun("Failed task", "failed");
+      await makeRun("Cancelled task", "cancelled");
+      await makeRun("Approval-waiting task", "awaiting_approval");
+      await store.workOrders.create({
+        projectId,
+        title: "Approved but not dispatched",
+        intent: "Ready for an agent.",
+        instructions: [],
+        status: "approved",
+        targetAgentRole: "developer",
+        riskLevel: "green",
+        readScope: [],
+        writeScope: [],
+        createdBy: "test",
+      });
+      await store.workOrders.create({
+        projectId,
+        title: "Waiting for approval",
+        intent: "Needs human approval.",
+        instructions: [],
+        status: "pending_approval",
+        targetAgentRole: "developer",
+        riskLevel: "red",
+        readScope: [],
+        writeScope: [],
+        createdBy: "test",
+      });
+
+      const queue = await svc.workQueue(projectId);
+
+      expect(queue.pendingApprovals.map((approval) => approval.riskLevel)).toEqual(["red", "yellow"]);
+      expect(queue.unresolvedDecisions.map((decision) => decision.title)).toEqual(["Change the combat model"]);
+      expect(queue.blockedTasks.map((task) => task.title)).toEqual(["Unblock the critical path"]);
+      expect(queue.warnings.some((warning) => warning.entityKind === "decision")).toBe(true);
+      expect(queue.warnings.some((warning) => warning.entityKind === "task")).toBe(true);
+      expect(queue.agentRuns.map((run) => run.status).sort()).toEqual([
+        "awaiting_approval", "cancelled", "completed", "failed", "queued", "running",
+      ]);
+      expect(queue.agentRuns.every((run) => run.agentRole === "developer" && Boolean(run.taskTitle))).toBe(true);
+      expect(queue.queuedWorkOrders.map((order) => order.title)).toEqual(["Approved but not dispatched"]);
+      expect(queue.awaitingApprovalWorkOrders.map((order) => order.title)).toEqual(["Waiting for approval"]);
+      expect((await svc.activeAgentRuns(projectId)).map((run) => run.status).sort()).toEqual(["queued", "running"]);
+    });
+  });
+
   describe("systemSummaries", () => {
     it("derives systems from requirement affectedSystems", async () => {
       await store.requirements.create({ ...REQUIREMENT_FIXTURE, projectId });

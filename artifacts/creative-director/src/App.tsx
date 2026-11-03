@@ -14,7 +14,6 @@ import {
   FolderKanban,
   Layers3,
   ListTodo,
-  Menu,
   Milestone,
   RefreshCw,
   Scale,
@@ -30,18 +29,21 @@ import {
   getGetPendingApprovalsQueryKey,
   getGetProjectOverviewQueryKey,
   getGetProjectQueryKey,
+  getGetProjectWorkQueueQueryKey,
   type AgentRun,
   type ApprovalRequest,
   type Decision,
   type Project,
   type ProjectHealth,
   type ProjectOverview,
+  type ProjectWorkQueue,
   type Task,
   type TimelineEntry,
   useGetActiveAgentRuns,
   useGetPendingApprovals,
   useGetProject,
   useGetProjectOverview,
+  useGetProjectWorkQueue,
   useListProjects,
 } from '@workspace/api-client-react';
 import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
@@ -151,7 +153,10 @@ function ProjectSelector({ projects, selectedId }: { projects: Project[]; select
 
 function Sidebar({ projects, selectedId }: { projects: Project[]; selectedId: string }) {
   const [location, setLocation] = useLocation();
-  const inProject = location.startsWith('/projects/');
+  const inQueue = location.includes('/queue');
+  const inProject = location.startsWith('/projects/') && !inQueue;
+  const inDesk = !location.startsWith('/projects/');
+  const queueHref = selectedId ? `/projects/${selectedId}/queue` : '/';
 
   return (
     <aside className="hidden min-h-screen w-[258px] shrink-0 flex-col bg-sidebar px-4 py-5 text-sidebar-foreground lg:flex">
@@ -175,12 +180,12 @@ function Sidebar({ projects, selectedId }: { projects: Project[]; selectedId: st
           <button
             type="button"
             onClick={() => setLocation('/')}
-            className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${!inProject ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/55 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'}`}
+            className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${inDesk ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/55 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'}`}
             data-testid="button-nav-overview"
           >
             <Target className="h-4 w-4" />
             <span>Director’s desk</span>
-            {!inProject && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
+            {inDesk && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
           </button>
           <Link
             href={selectedId ? `/projects/${selectedId}` : '/'}
@@ -190,6 +195,15 @@ function Sidebar({ projects, selectedId }: { projects: Project[]; selectedId: st
             <FolderKanban className="h-4 w-4" />
             <span>Project context</span>
             {inProject && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
+          </Link>
+          <Link
+            href={queueHref}
+            className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${inQueue ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/55 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'}`}
+            data-testid="link-nav-queue"
+          >
+            <ListTodo className="h-4 w-4" />
+            <span>Work queue</span>
+            {inQueue && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
           </Link>
         </nav>
       </div>
@@ -215,14 +229,22 @@ function Sidebar({ projects, selectedId }: { projects: Project[]; selectedId: st
 
 function MobileHeader({ projects, selectedId }: { projects: Project[]; selectedId: string }) {
   const [, setLocation] = useLocation();
+  const [location] = useLocation();
+  const inQueue = location.includes('/queue');
   return (
-    <header className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-3 text-sidebar-foreground lg:hidden">
-      <button type="button" onClick={() => setLocation('/')} className="flex items-center gap-2.5" data-testid="button-mobile-home">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">d1</span>
-        <span className="font-display text-base font-bold">director</span>
-      </button>
-      {projects.length > 0 && <div className="w-[45%]"><ProjectSelector projects={projects} selectedId={selectedId} /></div>}
-      <Menu className="h-5 w-5 text-sidebar-foreground/60" />
+    <header className="border-b border-sidebar-border bg-sidebar px-4 py-3 text-sidebar-foreground lg:hidden">
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={() => setLocation('/')} className="flex items-center gap-2.5" data-testid="button-mobile-home">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">d1</span>
+          <span className="font-display text-base font-bold">director</span>
+        </button>
+        {projects.length > 0 && <div className="w-[52%]"><ProjectSelector projects={projects} selectedId={selectedId} /></div>}
+      </div>
+      <nav className="mt-3 flex gap-2" aria-label="Workspace navigation">
+        <Link href="/" className={`rounded-lg px-3 py-2 text-xs font-semibold ${!location.startsWith('/projects/') ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/60'}`}>Director’s desk</Link>
+        <Link href={selectedId ? `/projects/${selectedId}` : '/'} className={`rounded-lg px-3 py-2 text-xs font-semibold ${location.startsWith('/projects/') && !inQueue ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/60'}`}>Project context</Link>
+        <Link href={selectedId ? `/projects/${selectedId}/queue` : '/'} className={`rounded-lg px-3 py-2 text-xs font-semibold ${inQueue ? 'bg-sidebar-accent text-sidebar-foreground' : 'text-sidebar-foreground/60'}`}>Work queue</Link>
+      </nav>
     </header>
   );
 }
@@ -530,6 +552,162 @@ function OverviewLoading() {
   );
 }
 
+function queueStatus(status?: string) {
+  return (status ?? 'unknown').toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
+}
+
+function QueueCard({ title, description, status, meta, tone = 'neutral' }: { title: string; description?: string; status: string; meta?: string; tone?: 'neutral' | 'yellow' | 'red' | 'green' }) {
+  const toneClass = tone === 'red'
+    ? 'border-destructive/25 bg-destructive/[0.045]'
+    : tone === 'yellow'
+      ? 'border-sidebar-primary/30 bg-sidebar-primary/[0.06]'
+      : tone === 'green'
+        ? 'border-accent/25 bg-accent/[0.06]'
+        : 'border-border bg-background/55';
+  const statusClass = tone === 'red' ? 'bg-destructive/10 text-destructive' : tone === 'yellow' ? 'bg-sidebar-primary/20 text-foreground' : tone === 'green' ? 'bg-accent/15 text-accent-foreground' : 'bg-muted text-muted-foreground';
+  return (
+    <article className={`rounded-xl border p-4 ${toneClass}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 flex-1 text-sm font-semibold leading-5 text-foreground">{title}</h3>
+        <span className={`shrink-0 rounded-full px-2 py-1 font-mono-ui text-[9px] uppercase tracking-wide ${statusClass}`}>{statusLabel(status)}</span>
+      </div>
+      {description && <p className="mt-2 text-xs leading-5 text-muted-foreground">{description}</p>}
+      {meta && <p className="mt-3 font-mono-ui text-[9px] uppercase tracking-wider text-muted-foreground/75">{meta}</p>}
+    </article>
+  );
+}
+
+function QueueGroup({ title, entries, emptyLabel }: { title: string; entries: ReactNode[]; emptyLabel?: string }) {
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="font-mono-ui text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{title}</h3>
+        <span className="font-mono-ui text-[10px] text-muted-foreground/70">{entries.length}</span>
+      </div>
+      {entries.length ? <div className="space-y-2">{entries}</div> : <p className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">{emptyLabel ?? 'Nothing in this lane.'}</p>}
+    </div>
+  );
+}
+
+function QueueSkeleton() {
+  return (
+    <div className="space-y-5" aria-label="Loading work queue" role="status">
+      <div className="h-32 animate-pulse rounded-2xl bg-muted" />
+      <div className="grid gap-5 xl:grid-cols-2">
+        {[0, 1].map((column) => <div className="min-h-72 rounded-2xl border border-border bg-card p-5" key={column}><div className="h-6 w-40 animate-pulse rounded bg-muted" /><div className="mt-6 space-y-3">{[0, 1, 2].map((row) => <div className="h-20 animate-pulse rounded-xl bg-muted" key={row} />)}</div></div>)}
+      </div>
+    </div>
+  );
+}
+
+function WorkQueuePanel({ queue }: { queue: ProjectWorkQueue }) {
+  const attentionItems: ReactNode[] = [];
+  queue.pendingApprovals
+    .filter((approval) => approval.riskLevel === 'yellow' || approval.riskLevel === 'red')
+    .forEach((approval) => attentionItems.push(
+      <QueueCard key={`approval-${approval.id}`} title={approval.title} description={approval.description} status={approval.status} tone={approval.riskLevel} meta={`Approval · ${approval.riskLevel} risk · ${formatDate(approval.createdAt)}`} />,
+    ));
+  queue.unresolvedDecisions.forEach((decision) => attentionItems.push(
+    <QueueCard key={`decision-${decision.id}`} title={decision.title} description={decision.context || decision.rationale} status={decision.status} tone={decision.riskLevel.toLowerCase() === 'critical' ? 'red' : decision.riskLevel.toLowerCase() === 'high' ? 'yellow' : 'neutral'} meta={`Decision · ${statusLabel(decision.category)} · ${decision.riskLevel} risk`} />,
+  ));
+  queue.blockedTasks.forEach((task) => attentionItems.push(
+    <QueueCard key={`task-${task.id}`} title={task.title} description={task.description} status={task.status} tone="red" meta={`Blocked task · ${statusLabel(task.priority)} priority · updated ${formatDate(task.updatedAt)}`} />,
+  ));
+  queue.warnings.forEach((warning) => attentionItems.push(
+    <QueueCard key={`warning-${warning.id}`} title={warning.title} description={warning.description} status={`${warning.severity} severity`} tone={warning.severity} meta={`${statusLabel(warning.entityKind)} · ${warning.entityId}`} />,
+  ));
+
+  const runStatuses = queue.agentRuns.map((run) => ({ run, status: queueStatus(run.status) }));
+  const awaitingRuns = runStatuses.filter(({ status }) => status.includes('approval') || status.includes('review'));
+  const failedRuns = runStatuses.filter(({ status }) => !status.includes('approval') && (status.includes('fail') || status.includes('cancel')));
+  const completedRuns = runStatuses.filter(({ status }) => !status.includes('approval') && !status.includes('fail') && !status.includes('cancel') && (status.includes('complete') || status === 'done' || status === 'succeeded'));
+  const queuedRuns = runStatuses.filter(({ status }) => status === 'queued');
+  const activeRunStates = ['active', 'running', 'in_progress', 'started', 'processing'];
+  const activeRuns = runStatuses.filter(({ status }) => activeRunStates.includes(status));
+  const otherRuns = runStatuses.filter(({ status }) =>
+    !status.includes('approval') &&
+    !status.includes('review') &&
+    !status.includes('fail') &&
+    !status.includes('cancel') &&
+    !status.includes('complete') &&
+    status !== 'done' &&
+    status !== 'succeeded' &&
+    status !== 'queued' &&
+    !activeRunStates.includes(status),
+  );
+  const renderRun = ({ run }: { run: AgentRun }) => (
+    <QueueCard
+      key={`run-${run.id}`}
+      title={run.taskTitle || 'Untitled agent run'}
+      description={run.error}
+      status={run.status}
+      tone={queueStatus(run.status).includes('fail') || queueStatus(run.status).includes('cancel') ? 'red' : queueStatus(run.status).includes('complete') || queueStatus(run.status) === 'done' || queueStatus(run.status) === 'succeeded' ? 'green' : 'neutral'}
+      meta={`${run.agentRole || 'Game Dev agent'} · ${run.completedAt ? `completed ${formatTime(run.completedAt)}` : `updated ${formatTime(run.updatedAt)}`}`}
+    />
+  );
+  const queuedOrders = queue.queuedWorkOrders.map((order) => (
+    <QueueCard key={`queued-order-${order.id}`} title={order.title} description={order.intent} status={order.status} meta={`${order.targetAgentRole} · ${order.riskLevel} risk · updated ${formatTime(order.updatedAt)}`} />
+  ));
+  const awaitingOrders = queue.awaitingApprovalWorkOrders.map((order) => (
+    <QueueCard key={`approval-order-${order.id}`} title={order.title} description={order.intent} status={order.status} tone={order.riskLevel === 'red' ? 'red' : 'yellow'} meta={`${order.targetAgentRole} · awaiting human approval · ${formatTime(order.updatedAt)}`} />
+  ));
+
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-2" data-testid="work-queue-content">
+      <section className="rounded-2xl border border-sidebar-primary/25 bg-card p-5 shadow-sm md:p-6" data-testid="panel-needs-you">
+        <div className="flex items-start justify-between gap-4">
+          <div><div className="flex items-center gap-2 text-sidebar-primary"><ShieldAlert className="h-4 w-4" /><p className="font-mono-ui text-[10px] uppercase tracking-[0.18em]">Human attention</p></div><h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Needs You</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Only persisted items that need a director’s attention.</p></div>
+          <span className="rounded-full bg-sidebar-primary/15 px-2.5 py-1 font-mono-ui text-[10px] text-foreground">{attentionItems.length}</span>
+        </div>
+        <div className="mt-5">
+          {attentionItems.length ? <div className="space-y-2">{attentionItems}</div> : <EmptyCollection icon={<CheckCircle2 className="h-5 w-5" />} title="Nothing needs your attention" detail="No pending approvals, unresolved decisions, blockers, or warnings are recorded." />}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6" data-testid="panel-game-dev-working">
+        <div className="flex items-start justify-between gap-4">
+          <div><div className="flex items-center gap-2 text-accent-foreground"><Zap className="h-4 w-4" /><p className="font-mono-ui text-[10px] uppercase tracking-[0.18em]">Delegated work</p></div><h2 className="mt-2 font-display text-2xl font-bold tracking-tight">Game Dev Is Working</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Execution state from recorded runs and work orders. No agent actions are available here.</p></div>
+          <span className="rounded-full bg-muted px-2.5 py-1 font-mono-ui text-[10px] text-muted-foreground">{queue.agentRuns.length + queue.queuedWorkOrders.length + queue.awaitingApprovalWorkOrders.length}</span>
+        </div>
+        <div className="mt-6 space-y-6">
+          <QueueGroup title="Runs awaiting approval" entries={awaitingRuns.map(renderRun)} emptyLabel="No agent runs are awaiting approval." />
+          <QueueGroup title="Work orders awaiting approval" entries={awaitingOrders} emptyLabel="No work orders are waiting for approval." />
+          <QueueGroup title="Active runs" entries={activeRuns.map(renderRun)} emptyLabel="No active agent runs." />
+          <QueueGroup title="Queued agent runs" entries={queuedRuns.map(renderRun)} emptyLabel="No agent runs are queued." />
+          <QueueGroup title="Other recorded runs" entries={otherRuns.map(renderRun)} emptyLabel="No other run states are recorded." />
+          <QueueGroup title="Queued work orders" entries={queuedOrders} emptyLabel="No work orders are queued." />
+          <QueueGroup title="Recently completed runs" entries={completedRuns.map(renderRun)} emptyLabel="No completed runs are recorded." />
+          <QueueGroup title="Failed or cancelled runs" entries={failedRuns.map(renderRun)} emptyLabel="No failed or cancelled runs." />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ProjectQueueWorkspace({ projectId, projectFromList }: { projectId: string; projectFromList?: Project }) {
+  const projectQuery = useGetProject(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectQueryKey(projectId) } });
+  const queueQuery = useGetProjectWorkQueue(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectWorkQueueQueryKey(projectId) } });
+  const project = projectQuery.data ?? projectFromList;
+  const refresh = () => { void Promise.all([projectQuery.refetch(), queueQuery.refetch()]); };
+  return (
+    <main className="min-w-0 flex-1">
+      <div className="mx-auto max-w-[1500px] px-5 py-7 sm:px-8 sm:py-9 xl:px-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-sidebar-primary" /><span>Persisted queue read</span></div>
+          <button type="button" onClick={refresh} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground" data-testid="button-refresh-queue"><RefreshCw className="h-3.5 w-3.5" /> Refresh queue</button>
+        </div>
+        <div className="mt-8"><ProjectHeader project={project} isLoading={projectQuery.isLoading && !projectFromList} isError={projectQuery.isError && !projectFromList} onRetry={() => void projectQuery.refetch()} /></div>
+        <div className="mt-8">
+          {queueQuery.isLoading ? <QueueSkeleton /> : queueQuery.isError || !queueQuery.data ? <div className="max-w-xl"><QueryError label="project work queue" onRetry={() => void queueQuery.refetch()} /></div> : <WorkQueuePanel queue={queueQuery.data} />}
+        </div>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
+          <span className="font-mono-ui uppercase tracking-wider">D3 / work queue</span><span>People decide. Game Dev agents execute.</span>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function ProjectWorkspace({ projectId, projectFromList }: { projectId: string; projectFromList?: Project }) {
   const projectQuery = useGetProject(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectQueryKey(projectId) } });
   const overviewQuery = useGetProjectOverview(projectId, { query: { enabled: Boolean(projectId), queryKey: getGetProjectOverviewQueryKey(projectId) } });
@@ -589,7 +767,7 @@ function ProjectWorkspace({ projectId, projectFromList }: { projectId: string; p
   );
 }
 
-function Workspace({ routeProjectId }: { routeProjectId?: string }) {
+function Workspace({ routeProjectId, showQueue = false }: { routeProjectId?: string; showQueue?: boolean }) {
   const projectsQuery = useListProjects();
   const projects = projectsQuery.data ?? [];
   const selectedId = routeProjectId && projects.some((project) => project.id === routeProjectId) ? routeProjectId : projects[0]?.id ?? '';
@@ -616,7 +794,9 @@ function Workspace({ routeProjectId }: { routeProjectId?: string }) {
         <Sidebar projects={projects} selectedId={selectedId} />
         <div className="flex min-w-0 flex-1 flex-col">
           <MobileHeader projects={projects} selectedId={selectedId} />
-          <ProjectWorkspace projectId={selectedId} projectFromList={projectFromList} />
+          {showQueue
+            ? <ProjectQueueWorkspace projectId={selectedId} projectFromList={projectFromList} />
+            : <ProjectWorkspace projectId={selectedId} projectFromList={projectFromList} />}
         </div>
       </div>
     </div>
@@ -626,11 +806,17 @@ function Workspace({ routeProjectId }: { routeProjectId?: string }) {
 function Router() {
   return (
     <Switch>
+      <Route path="/projects/:projectId/queue"><QueueRoute /></Route>
       <Route path="/projects/:projectId"><ProjectRoute /></Route>
       <Route path="/"><Workspace /></Route>
       <Route component={NotFound} />
     </Switch>
   );
+}
+
+function QueueRoute() {
+  const params = useParams();
+  return <Workspace routeProjectId={params.projectId} showQueue />;
 }
 
 function ProjectRoute() {

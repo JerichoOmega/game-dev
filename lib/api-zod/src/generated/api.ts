@@ -212,6 +212,112 @@ export const GetProjectOverviewResponse = zod.object({
 
 
 /**
+ * Returns persisted human-attention items and background work for the Creative Director.
+ * @summary Get project work queue
+ */
+export const GetProjectWorkQueueParams = zod.object({
+  "projectId": zod.coerce.string()
+})
+
+export const GetProjectWorkQueueResponse = zod.object({
+  "projectId": zod.string(),
+  "pendingApprovals": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string().optional(),
+  "riskLevel": zod.enum(['green', 'yellow', 'red']),
+  "status": zod.string(),
+  "createdAt": zod.string().optional()
+})),
+  "unresolvedDecisions": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "context": zod.string(),
+  "rationale": zod.string(),
+  "alternatives": zod.array(zod.string()).optional(),
+  "consequences": zod.string().optional(),
+  "category": zod.string(),
+  "status": zod.string(),
+  "riskLevel": zod.string(),
+  "source": zod.string(),
+  "affectedSystems": zod.array(zod.string()),
+  "relatedRequirements": zod.array(zod.string()),
+  "supersedes": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "blockedTasks": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "type": zod.string(),
+  "status": zod.string(),
+  "priority": zod.string(),
+  "targets": zod.array(zod.object({
+  "kind": zod.string(),
+  "id": zod.string(),
+  "label": zod.string().optional()
+})),
+  "blockedBy": zod.array(zod.string()),
+  "assignee": zod.string().optional(),
+  "estimatedHours": zod.number().optional(),
+  "actualHours": zod.number().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "completedAt": zod.string().optional()
+})),
+  "warnings": zod.array(zod.object({
+  "id": zod.string(),
+  "severity": zod.enum(['yellow', 'red']),
+  "title": zod.string(),
+  "description": zod.string(),
+  "entityKind": zod.string(),
+  "entityId": zod.string()
+})),
+  "agentRuns": zod.array(zod.object({
+  "id": zod.string(),
+  "projectId": zod.string(),
+  "agentId": zod.string(),
+  "workOrderId": zod.string(),
+  "agentRole": zod.string().optional(),
+  "status": zod.string(),
+  "taskTitle": zod.string().optional(),
+  "startedAt": zod.string().optional(),
+  "completedAt": zod.string().optional(),
+  "error": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "queuedWorkOrders": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "intent": zod.string(),
+  "status": zod.string(),
+  "targetAgentRole": zod.string(),
+  "riskLevel": zod.enum(['green', 'yellow', 'red']),
+  "approvalId": zod.string().optional(),
+  "agentRunId": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "awaitingApprovalWorkOrders": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "intent": zod.string(),
+  "status": zod.string(),
+  "targetAgentRole": zod.string(),
+  "riskLevel": zod.enum(['green', 'yellow', 'red']),
+  "approvalId": zod.string().optional(),
+  "agentRunId": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+/**
  * Returns governance requests awaiting human attention.
  * @summary Get pending approvals
  */
@@ -240,11 +346,17 @@ export const GetActiveAgentRunsParams = zod.object({
 
 export const GetActiveAgentRunsResponseItem = zod.object({
   "id": zod.string(),
+  "projectId": zod.string(),
+  "agentId": zod.string(),
+  "workOrderId": zod.string(),
   "agentRole": zod.string().optional(),
   "status": zod.string(),
   "taskTitle": zod.string().optional(),
   "startedAt": zod.string().optional(),
-  "updatedAt": zod.string().optional()
+  "completedAt": zod.string().optional(),
+  "error": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 export const GetActiveAgentRunsResponse = zod.array(GetActiveAgentRunsResponseItem)
 

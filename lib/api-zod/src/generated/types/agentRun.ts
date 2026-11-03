@@ -8,10 +8,16 @@
 
 export interface AgentRun {
   id: string;
+  projectId: string;
+  agentId: string;
+  workOrderId: string;
   agentRole?: string;
   status: string;
   taskTitle?: string;
   startedAt?: string;
-  updatedAt?: string;
+  completedAt?: string;
+  error?: string;
+  createdAt: string;
+  updatedAt: string;
   [key: string]: unknown;
  }

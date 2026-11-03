@@ -62,6 +62,44 @@ export interface ProjectOverview {
   importantDecisions: Decision[];
 }
 
+export interface ProjectWorkQueueWarning {
+  id: string;
+  severity: "yellow" | "red";
+  title: string;
+  description: string;
+  entityKind: string;
+  entityId: string;
+}
+
+export interface ProjectWorkQueueAgentRun extends AgentRun {
+  agentRole?: string;
+  taskTitle?: string;
+}
+
+export interface ProjectWorkQueueOrder {
+  id: string;
+  title: string;
+  intent: string;
+  status: string;
+  targetAgentRole: string;
+  riskLevel: string;
+  approvalId?: string;
+  agentRunId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectWorkQueue {
+  projectId: string;
+  pendingApprovals: ApprovalRequest[];
+  unresolvedDecisions: Decision[];
+  blockedTasks: Task[];
+  warnings: ProjectWorkQueueWarning[];
+  agentRuns: ProjectWorkQueueAgentRun[];
+  queuedWorkOrders: ProjectWorkQueueOrder[];
+  awaitingApprovalWorkOrders: ProjectWorkQueueOrder[];
+}
+
 export interface SystemSummary {
   slug: string;
   displayName: string;
@@ -139,6 +177,12 @@ export interface ProjectIntelligence {
    * This is a projection over persisted PI entities, not a second store.
    */
   overview(projectId: string): Promise<ProjectOverview>;
+
+  /**
+   * Produce the human-attention and background-work queues from persisted PI
+   * entities without introducing a second work-state store.
+   */
+  workQueue(projectId: string): Promise<ProjectWorkQueue>;
 
   /**
    * List all systems with their aggregated counts.

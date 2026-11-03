@@ -12,6 +12,8 @@ import type {
   ProjectIntelligence,
   ProjectHealthSummary,
   ProjectOverview,
+  ProjectWorkQueue,
+  ProjectWorkQueueAgentRun,
   SystemSummary,
   AgentContext,
   ChangeImpactQuery,
@@ -35,12 +37,7 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
       this.store.decisions.findByProject(projectId),
       this.store.tasks.findByProject(projectId),
       this.store.approvals.pendingForProject(projectId),
-      this.store.agents.agentsForProject(projectId).then(async (agents) => {
-        const runs = await Promise.all(
-          agents.map((a) => this.store.agents.runsForWorkOrder(a.id)),
-        );
-        return runs.flat();
-      }),
+      this.projectAgentRuns(projectId),
       this.store.evidence.findByProject(projectId),
     ]);
 
@@ -126,6 +123,87 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
       health,
       recentChanges,
       importantDecisions,
+    };
+  }
+
+  async workQueue(projectId: string): Promise<ProjectWorkQueue> {
+    const [project, decisions, tasks, pendingApprovals, workOrders, agentRuns] = await Promise.all([
+      this.store.projects.findById(projectId),
+      this.store.decisions.findByProject(projectId),
+      this.store.tasks.findByProject(projectId),
+      this.store.approvals.pendingForProject(projectId),
+      this.store.workOrders.findByProject(projectId),
+      this.projectAgentRuns(projectId),
+    ]);
+    if (!project) throw new Error(`Project not found: ${projectId}`);
+
+    const unresolvedDecisions = decisions
+      .filter((decision) => decision.status === "proposed")
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const blockedTasks = sortTasks(tasks.filter((task) => task.status === "blocked"));
+    const warnings = [
+      ...(project.status === "on_hold"
+        ? [{
+            id: `project:${projectId}:on_hold`,
+            severity: "yellow" as const,
+            title: "Project is on hold",
+            description: "The persisted project status is on hold.",
+            entityKind: "project",
+            entityId: projectId,
+          }]
+        : []),
+      ...unresolvedDecisions
+        .filter((decision) => decision.riskLevel === "high" || decision.riskLevel === "critical")
+        .map((decision) => ({
+          id: `decision:${decision.id}:high-risk`,
+          severity: "red" as const,
+          title: "High-risk decision is unresolved",
+          description: decision.title,
+          entityKind: "decision",
+          entityId: decision.id,
+        })),
+      ...blockedTasks
+        .filter((task) => task.priority === "critical" || task.priority === "high")
+        .map((task) => ({
+          id: `task:${task.id}:blocked`,
+          severity: task.priority === "critical" ? "red" as const : "yellow" as const,
+          title: task.priority === "critical" ? "Critical task is blocked" : "High-priority task is blocked",
+          description: task.title,
+          entityKind: "task",
+          entityId: task.id,
+        })),
+      ...agentRuns
+        .filter((run) => run.status === "failed")
+        .map((run) => ({
+          id: `agent-run:${run.id}:failed`,
+          severity: "red" as const,
+          title: "Agent work failed",
+          description: run.error || run.taskTitle || "A persisted agent run failed.",
+          entityKind: "agent_run",
+          entityId: run.id,
+        })),
+    ].sort((a, b) =>
+      (a.severity === "red" ? 0 : 1) - (b.severity === "red" ? 0 : 1) ||
+      a.title.localeCompare(b.title),
+    );
+
+    return {
+      projectId,
+      pendingApprovals: pendingApprovals.sort((a, b) =>
+        (a.riskLevel === "red" ? 0 : a.riskLevel === "yellow" ? 1 : 2) -
+          (b.riskLevel === "red" ? 0 : b.riskLevel === "yellow" ? 1 : 2) ||
+        b.createdAt.localeCompare(a.createdAt),
+      ),
+      unresolvedDecisions,
+      blockedTasks,
+      warnings,
+      agentRuns,
+      queuedWorkOrders: workOrders
+        .filter((order) => order.status === "approved" && !order.agentRunId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      awaitingApprovalWorkOrders: workOrders
+        .filter((order) => order.status === "pending_approval")
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     };
   }
 
@@ -267,15 +345,38 @@ export class ProjectIntelligenceService implements ProjectIntelligence {
   }
 
   async activeAgentRuns(projectId: string): Promise<AgentRun[]> {
-    const agents = await this.store.agents.agentsForProject(projectId);
-    const runArrays = await Promise.all(
-      agents.map((a) => this.store.agents.runsForWorkOrder(a.id)),
-    );
-    return runArrays.flat().filter((r) => r.status === "running" || r.status === "queued");
+    return (await this.projectAgentRuns(projectId))
+      .filter((run) => run.status === "running" || run.status === "queued");
   }
 
   async pendingApprovals(projectId: string): Promise<ApprovalRequest[]> {
     return this.store.approvals.pendingForProject(projectId);
+  }
+
+  private async projectAgentRuns(projectId: string): Promise<ProjectWorkQueueAgentRun[]> {
+    const workOrders = await this.store.workOrders.findByProject(projectId);
+    const runsByOrder = await Promise.all(
+      workOrders.map(async (workOrder) => ({
+        workOrder,
+        runs: await this.store.agents.runsForWorkOrder(workOrder.id),
+      })),
+    );
+    const allRuns = runsByOrder.flatMap(({ workOrder, runs }) =>
+      runs.map((run) => ({ run, taskTitle: workOrder.title })),
+    );
+    const agentIds = [...new Set(allRuns.map(({ run }) => run.agentId))];
+    const agents = await Promise.all(agentIds.map((agentId) => this.store.agents.findAgent(agentId)));
+    const rolesById = new Map(
+      agents.filter((agent) => agent !== null).map((agent) => [agent.id, agent.role]),
+    );
+
+    return allRuns
+      .map(({ run, taskTitle }) => ({
+        ...run,
+        taskTitle,
+        ...(rolesById.get(run.agentId) ? { agentRole: rolesById.get(run.agentId)! } : {}),
+      }))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 }
 

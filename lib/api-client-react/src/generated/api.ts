@@ -21,7 +21,8 @@ import type {
   HealthStatus,
   Project,
   ProjectHealth,
-  ProjectOverview
+  ProjectOverview,
+  ProjectWorkQueue
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -429,6 +430,84 @@ export function useGetProjectOverview<TData = Awaited<ReturnType<typeof getProje
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetProjectOverviewQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProjectWorkQueueUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/intelligence/work-queue`
+}
+
+/**
+ * Returns persisted human-attention items and background work for the Creative Director.
+ * @summary Get project work queue
+ */
+export const getProjectWorkQueue = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectWorkQueue> => {
+
+  return customFetch<ProjectWorkQueue>(getGetProjectWorkQueueUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectWorkQueueQueryKey = (projectId: string,) => {
+    return [
+    `/api/projects/${projectId}/intelligence/work-queue`
+    ] as const;
+    }
+
+
+export const getGetProjectWorkQueueQueryOptions = <TData = Awaited<ReturnType<typeof getProjectWorkQueue>>, TError = ErrorType<unknown>>(projectId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectWorkQueue>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectWorkQueueQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectWorkQueue>>> = ({ signal }) => getProjectWorkQueue(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectWorkQueue>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProjectWorkQueueQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectWorkQueue>>>
+export type GetProjectWorkQueueQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get project work queue
+ */
+
+export function useGetProjectWorkQueue<TData = Awaited<ReturnType<typeof getProjectWorkQueue>>, TError = ErrorType<unknown>>(
+ projectId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectWorkQueue>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProjectWorkQueueQueryOptions(projectId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

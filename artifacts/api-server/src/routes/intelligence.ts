@@ -32,6 +32,14 @@ router.get("/projects/:projectId/intelligence/overview", async (req, res, next) 
   } catch (err) { next(err); }
 });
 
+/** GET /api/projects/:projectId/intelligence/work-queue */
+router.get("/projects/:projectId/intelligence/work-queue", async (req, res, next) => {
+  try {
+    const workQueue = await svc().workQueue(req.params["projectId"]!);
+    res.json(workQueue);
+  } catch (err) { next(err); }
+});
+
 /** GET /api/projects/:projectId/intelligence/systems */
 router.get("/projects/:projectId/intelligence/systems", async (req, res, next) => {
   try {

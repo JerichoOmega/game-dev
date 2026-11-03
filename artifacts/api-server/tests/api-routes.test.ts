@@ -256,6 +256,16 @@ describe("Intelligence API", () => {
     expect(Array.isArray(res.body.recentChanges)).toBe(true);
   });
 
+  it("GET work-queue — returns empty persisted queues for a new project", async () => {
+    const projectId = await createProject();
+    const res = await request(app).get(`/api/projects/${projectId}/intelligence/work-queue`);
+    expect(res.status).toBe(200);
+    expect(res.body.projectId).toBe(projectId);
+    expect(res.body.pendingApprovals).toEqual([]);
+    expect(res.body.agentRuns).toEqual([]);
+    expect(res.body.warnings).toEqual([]);
+  });
+
   it("GET systems — returns system summaries", async () => {
     const projectId = await createProject();
     const res = await request(app).get(`/api/projects/${projectId}/intelligence/systems`);

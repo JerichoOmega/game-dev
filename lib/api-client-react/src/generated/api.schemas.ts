@@ -138,13 +138,72 @@ export interface ApprovalRequest {
   [key: string]: unknown;
  }
 
+export type ProjectWorkQueueWarningSeverity = typeof ProjectWorkQueueWarningSeverity[keyof typeof ProjectWorkQueueWarningSeverity];
+
+
+export const ProjectWorkQueueWarningSeverity = {
+  yellow: 'yellow',
+  red: 'red',
+} as const;
+
+export interface ProjectWorkQueueWarning {
+  id: string;
+  severity: ProjectWorkQueueWarningSeverity;
+  title: string;
+  description: string;
+  entityKind: string;
+  entityId: string;
+  [key: string]: unknown;
+ }
+
 export interface AgentRun {
   id: string;
+  projectId: string;
+  agentId: string;
+  workOrderId: string;
   agentRole?: string;
   status: string;
   taskTitle?: string;
   startedAt?: string;
-  updatedAt?: string;
+  completedAt?: string;
+  error?: string;
+  createdAt: string;
+  updatedAt: string;
+  [key: string]: unknown;
+ }
+
+export type ProjectWorkQueueOrderRiskLevel = typeof ProjectWorkQueueOrderRiskLevel[keyof typeof ProjectWorkQueueOrderRiskLevel];
+
+
+export const ProjectWorkQueueOrderRiskLevel = {
+  green: 'green',
+  yellow: 'yellow',
+  red: 'red',
+} as const;
+
+export interface ProjectWorkQueueOrder {
+  id: string;
+  title: string;
+  intent: string;
+  status: string;
+  targetAgentRole: string;
+  riskLevel: ProjectWorkQueueOrderRiskLevel;
+  approvalId?: string;
+  agentRunId?: string;
+  createdAt: string;
+  updatedAt: string;
+  [key: string]: unknown;
+ }
+
+export interface ProjectWorkQueue {
+  projectId: string;
+  pendingApprovals: ApprovalRequest[];
+  unresolvedDecisions: Decision[];
+  blockedTasks: Task[];
+  warnings: ProjectWorkQueueWarning[];
+  agentRuns: AgentRun[];
+  queuedWorkOrders: ProjectWorkQueueOrder[];
+  awaitingApprovalWorkOrders: ProjectWorkQueueOrder[];
   [key: string]: unknown;
  }
 

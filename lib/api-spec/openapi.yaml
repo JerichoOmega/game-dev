@@ -90,6 +90,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProjectOverview"
+  /projects/{projectId}/intelligence/work-queue:
+    get:
+      operationId: getProjectWorkQueue
+      tags: [intelligence]
+      summary: Get project work queue
+      description: Returns persisted human-attention items and background work for the Creative Director.
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Project work queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectWorkQueue"
   /projects/{projectId}/intelligence/pending-approvals:
     get:
       operationId: getPendingApprovals
@@ -349,6 +364,85 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Decision"
+    ProjectWorkQueue:
+      type: object
+      additionalProperties: true
+      required: [projectId, pendingApprovals, unresolvedDecisions, blockedTasks, warnings, agentRuns, queuedWorkOrders, awaitingApprovalWorkOrders]
+      properties:
+        projectId:
+          type: string
+        pendingApprovals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalRequest"
+        unresolvedDecisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Decision"
+        blockedTasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectWorkQueueWarning"
+        agentRuns:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentRun"
+        queuedWorkOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectWorkQueueOrder"
+        awaitingApprovalWorkOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectWorkQueueOrder"
+    ProjectWorkQueueWarning:
+      type: object
+      additionalProperties: true
+      required: [id, severity, title, description, entityKind, entityId]
+      properties:
+        id:
+          type: string
+        severity:
+          type: string
+          enum: [yellow, red]
+        title:
+          type: string
+        description:
+          type: string
+        entityKind:
+          type: string
+        entityId:
+          type: string
+    ProjectWorkQueueOrder:
+      type: object
+      additionalProperties: true
+      required: [id, title, intent, status, targetAgentRole, riskLevel, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        intent:
+          type: string
+        status:
+          type: string
+        targetAgentRole:
+          type: string
+        riskLevel:
+          type: string
+          enum: [green, yellow, red]
+        approvalId:
+          type: string
+        agentRunId:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
     ApprovalRequest:
       type: object
       additionalProperties: true
@@ -370,9 +464,15 @@ components:
     AgentRun:
       type: object
       additionalProperties: true
-      required: [id, status]
+      required: [id, projectId, agentId, workOrderId, status, createdAt, updatedAt]
       properties:
         id:
+          type: string
+        projectId:
+          type: string
+        agentId:
+          type: string
+        workOrderId:
           type: string
         agentRole:
           type: string
@@ -381,6 +481,12 @@ components:
         taskTitle:
           type: string
         startedAt:
+          type: string
+        completedAt:
+          type: string
+        error:
+          type: string
+        createdAt:
           type: string
         updatedAt:
           type: string
